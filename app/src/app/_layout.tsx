@@ -1,0 +1,89 @@
+import * as Notifications from 'expo-notifications';
+import { router, Stack, type ErrorBoundaryProps } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { Button } from '@/components/ui';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { setupReminders, syncReminders } from '@/lib/reminders';
+import { colors } from '@/lib/theme';
+
+SplashScreen.preventAutoHideAsync();
+setupReminders();
+
+function RootStack() {
+  const { session, profile, loading } = useAuth();
+
+  const uid = session?.user.id;
+  const onboardedNow = !!profile?.onboarded;
+  const lastTap = Notifications.useLastNotificationResponse();
+
+  useEffect(() => {
+    if (!loading) SplashScreen.hideAsync();
+  }, [loading]);
+
+  useEffect(() => {
+    if (uid) syncReminders(uid);
+  }, [uid]);
+
+  // Tapping a reminder opens that cleanup.
+  useEffect(() => {
+    const eventId = lastTap?.notification.request.content.data?.eventId;
+    if (typeof eventId === 'string' && uid && onboardedNow) router.push(`/event/${eventId}`);
+  }, [lastTap, uid, onboardedNow]);
+
+  if (loading) return null;
+
+  const signedIn = !!session;
+  const onboarded = !!profile?.onboarded;
+
+  return (
+    <Stack
+      screenOptions={{
+        headerTintColor: colors.primary,
+        headerTitleStyle: { color: colors.text, fontWeight: '700' },
+        contentStyle: { backgroundColor: colors.bg },
+      }}
+    >
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && !onboarded}>
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && onboarded}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="spot/new" options={{ title: 'Spot an area' }} />
+        <Stack.Screen name="spot/[id]" options={{ title: 'Spot' }} />
+        <Stack.Screen name="event/new" options={{ title: 'Organize a cleanup' }} />
+        <Stack.Screen name="event/[id]" options={{ title: 'Cleanup' }} />
+        <Stack.Screen name="profile/edit" options={{ title: 'Edit profile' }} />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+/** Shown instead of a white screen if a screen crashes. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.bg }}>
+      <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text }}>Something went wrong</Text>
+      <Text style={{ color: colors.muted }}>{error.message}</Text>
+      <Button title="Try again" onPress={retry} />
+    </View>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <AuthProvider>
+        <StatusBar style="dark" />
+        <RootStack />
+      </AuthProvider>
+    </SafeAreaProvider>
+  );
+}

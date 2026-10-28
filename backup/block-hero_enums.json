@@ -1,0 +1,1 @@
+[{"nspname":"public","typname":"claim_status","labels":"in_progress,submitted,approved,rejected"},{"nspname":"public","typname":"ledger_kind","labels":"earn,spend,adjustment"},{"nspname":"public","typname":"mission_type","labels":"plastic,drain"},{"nspname":"public","typname":"redemption_status","labels":"issued,used,expired"}]

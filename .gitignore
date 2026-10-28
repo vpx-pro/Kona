@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# local env files (contain API keys)
+.env
+.env.*
+!.env.example
+
+# Expo / build output
+.expo/
+dist/
+web-build/
+*.tsbuildinfo
+
+# macOS
+.DS_Store
+
+# editor / agent local settings
+.claude/settings.local.json
