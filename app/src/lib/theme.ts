@@ -23,7 +23,7 @@ export const radius = { sm: 8, md: 12, lg: 16, pill: 999 } as const;
 export const MUMBAI = { latitude: 19.076, longitude: 72.8777 };
 
 // TODO before release: replace with the published pages.
-export const PRIVACY_URL = 'https://kona.app/privacy';
+export const PRIVACY_URL = 'https://vpx-pro.github.io/Kona/privacy.html';
 export const TERMS_URL = 'https://kona.app/terms';
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=in.kona.app';
 

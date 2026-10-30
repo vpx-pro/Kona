@@ -44,23 +44,23 @@ Maps need a development build (not Expo Go) once a Google Maps key is set.
 
 ## Launch checklist (Play Store)
 
-1. **Custom SMTP for login emails — blocker.** Supabase's built-in mailer only sends to your Supabase team
-   members, at ~2 emails/hour. Set up Resend/SendGrid/Brevo, then in Supabase → Auth → SMTP enter the details.
-   After that, update the *Magic Link* and *Confirm signup* templates to show `{{ .Token }}` so users get a 6-digit code.
+1. **Login emails:** Brevo SMTP is configured in Supabase (done 2026-10-30). Still to do: update the *Magic Link*
+   and *Confirm signup* templates to show `{{ .Token }}` so users get a 6-digit code (drafts in `store/`).
 2. **Google Maps key:** Google Cloud → enable *Maps SDK for Android* → create an API key restricted to package
    `in.kona.app` + your Play app-signing SHA-1 → put it in `app/.env` as `GOOGLE_MAPS_ANDROID_API_KEY`.
 3. **Package name:** `in.kona.app` in `app/app.config.ts` — permanent after first upload, change now if needed.
-4. **Icon & splash:** replace the placeholder images in `app/assets/`.
-5. **Privacy policy:** host one (location, camera, email, photos; account deletion is in-app under Me) and set
-   `PRIVACY_URL` in `app/src/app/(tabs)/me.tsx`.
-6. **Play Console** ($25 one-time): create the app, fill Data safety (location, photos, email, phone — all
-   collected, none shared or sold), content rating, target audience.
+4. **Icon & splash:** done — generated from `store/kona-mark.svg`. Play icon + feature graphic are in `store/`.
+5. **Privacy policy:** `docs/privacy.html` is served by GitHub Pages once enabled (repo Settings → Pages →
+   branch `main`, folder `/docs`). `PRIVACY_URL` in `app/src/lib/theme.ts` already points at it.
+6. **Play Console:** existing account under identity re-verification (uploaded 2026-10-30). Listing text,
+   Data safety answers and content-rating answers are in `store/`.
 7. Build and submit:
    ```bash
    npx eas-cli@latest build --profile production --platform android
    npx eas-cli@latest submit --platform android      # goes to the Internal testing track as a draft
    ```
-   New personal Play developer accounts must run a closed test (12+ testers for 14 days) before production.
+   The Play account predates Nov 2023, so the 12-tester closed test does not apply.
+   EAS project: `@darpn/kona` (logged in as `darpn`).
 
 ## Database
 
