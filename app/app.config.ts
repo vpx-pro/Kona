@@ -35,6 +35,8 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-image',
     'expo-status-bar',
+    'expo-font',
+    'expo-web-browser',
     [
       'expo-splash-screen',
       { image: './assets/splash-icon.png', imageWidth: 180, backgroundColor: '#0F766E' },
@@ -64,6 +66,10 @@ const config: ExpoConfig = {
   ],
   experiments: {
     typedRoutes: true,
+  },
+  owner: 'darpn',
+  extra: {
+    eas: { projectId: 'e47b4684-f2ef-48e8-be5a-20ee111062a7' },
   },
 };
 
