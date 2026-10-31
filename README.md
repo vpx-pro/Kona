@@ -56,7 +56,7 @@ Maps need a development build (not Expo Go) once a Google Maps key is set.
    Data safety answers and content-rating answers are in `store/`.
 7. Build and submit:
    ```bash
-   # GOOGLE_MAPS_ANDROID_API_KEY is stored as an EAS environment variable (preview + production)
+   # EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_KEY and GOOGLE_MAPS_ANDROID_API_KEY are stored as EAS environment variables (preview + production)
    # on project @darpn/kona — see `npx eas-cli env:list`. Local .env is only for `expo start`.
    cd app
    npx eas-cli@latest build --profile preview --platform android      # shareable APK
