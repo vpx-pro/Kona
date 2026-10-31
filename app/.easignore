@@ -1,4 +1,4 @@
-# Mirrors .gitignore but keeps .env so EAS sees the (package-restricted) Maps key at build time.
+# Mirrors .gitignore (used only when EAS_NO_VCS=1). Secrets come from EAS env vars, not .env.
 node_modules/
 .expo/
 dist/
