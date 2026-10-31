@@ -63,6 +63,21 @@ const config: ExpoConfig = {
       'react-native-maps',
       { androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? '' },
     ],
+    [
+      'expo-build-properties',
+      {
+        android: {
+          // react-native-maps pulls in WorkManager 2.9.1 / Room 2.5, whose rules don't keep the
+          // reflective constructors under R8 (on by default since SDK 58). Without this the release
+          // build crashes at launch: "Failed to create an instance of ... WorkDatabase".
+          // https://github.com/react-native-maps/react-native-maps/issues/6044
+          extraProguardRules: [
+            '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+            '-keep class * extends androidx.work.InputMerger { <init>(); }',
+          ].join('\n'),
+        },
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,
