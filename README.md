@@ -56,7 +56,11 @@ Maps need a development build (not Expo Go) once a Google Maps key is set.
    Data safety answers and content-rating answers are in `store/`.
 7. Build and submit:
    ```bash
-   npx eas-cli@latest build --profile production --platform android
+   # EAS_NO_VCS=1 makes EAS use app/.easignore instead of git, so the git-ignored app/.env
+   # (with the package-restricted Maps key) is included in the upload.
+   cd app
+   EAS_NO_VCS=1 npx eas-cli@latest build --profile preview --platform android      # shareable APK
+   EAS_NO_VCS=1 npx eas-cli@latest build --profile production --platform android   # Play Store bundle
    npx eas-cli@latest submit --platform android      # goes to the Internal testing track as a draft
    ```
    The Play account predates Nov 2023, so the 12-tester closed test does not apply.
