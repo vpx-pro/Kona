@@ -96,7 +96,7 @@ export default function SpotDetail() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: spacing.xxl }}>
       <Stack.Screen
         options={{
           title: spot.title,

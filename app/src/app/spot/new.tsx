@@ -212,7 +212,7 @@ export default function NewSpot() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxl }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: spacing.xxl }} keyboardShouldPersistTaps="handled">
       <View style={styles.kindRow}>
         <KindButton icon="shapes-outline" label="Area" sub="Tap the corners" active={kind === 'perimeter'} onPress={() => switchKind('perimeter')} />
         <KindButton icon="walk-outline" label="Path" sub="Walk or tap a route" active={kind === 'path'} onPress={() => switchKind('path')} />

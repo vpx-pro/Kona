@@ -6,7 +6,7 @@ import { spacing } from '@/lib/theme';
 
 export default function EditProfile() {
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
       <ProfileForm submitLabel="Save" onDone={() => router.back()} />
     </ScrollView>
   );

@@ -73,7 +73,7 @@ export default function NewEvent() {
   const timeLabel = startsAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl }} keyboardShouldPersistTaps="handled">
       <Field label="Title" value={title} onChangeText={setTitle} maxLength={80} />
 
       <View style={{ gap: spacing.sm }}>

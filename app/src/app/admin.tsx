@@ -60,6 +60,7 @@ export default function Admin() {
 
   return (
     <SectionList
+      contentInsetAdjustmentBehavior="automatic"
       sections={sections}
       keyExtractor={(s) => s.id}
       contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl }}
