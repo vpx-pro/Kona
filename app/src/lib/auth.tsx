@@ -9,6 +9,8 @@ import type { Profile } from './types';
 type AuthState = {
   session: Session | null;
   profile: Profile | null;
+  /** Superadmin: sees every spot and cleanup across cities. */
+  isAdmin: boolean;
   loading: boolean;
   refreshProfile: () => Promise<void>;
 };
@@ -16,6 +18,7 @@ type AuthState = {
 const AuthContext = createContext<AuthState>({
   session: null,
   profile: null,
+  isAdmin: false,
   loading: true,
   refreshProfile: async () => {},
 });
@@ -92,7 +95,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshProfile = useCallback(() => loadProfile(session?.user.id), [loadProfile, session?.user.id]);
 
   return (
-    <AuthContext.Provider value={{ session, profile, loading, refreshProfile }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ session, profile, isAdmin: !!profile?.roles?.includes('admin'), loading, refreshProfile }}>
+      {children}
+    </AuthContext.Provider>
   );
 }
 

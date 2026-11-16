@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { SpotShape } from '@/components/SpotShape';
 import { SpotCard } from '@/components/SpotCard';
 import { Empty } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { getRoughPosition } from '@/lib/location';
 import { supabase } from '@/lib/supabase';
 import { MAP_PROVIDER } from '@/lib/maps';
@@ -17,15 +18,34 @@ import type { Spot } from '@/lib/types';
 const RADIUS_KM = 25;
 
 export default function Explore() {
+  const { isAdmin } = useAuth();
   const mapRef = useRef<MapView>(null);
   const [spots, setSpots] = useState<Spot[]>([]);
   const [center, setCenter] = useState(MUMBAI);
   const [view, setView] = useState<'map' | 'list'>('map');
+  // Superadmins can switch from the 25 km neighbourhood to every spot in the country.
+  const [scope, setScope] = useState<'nearby' | 'all'>('nearby');
+  const showAll = isAdmin && scope === 'all';
 
-  const load = useCallback(async (lat: number, lng: number) => {
-    const { data } = await supabase.rpc('spots_nearby', { p_lat: lat, p_lng: lng, p_radius_km: RADIUS_KM });
-    setSpots((data as Spot[] | null) ?? []);
-  }, []);
+  const load = useCallback(
+    async (lat: number, lng: number) => {
+      if (showAll) {
+        const { data } = await supabase.rpc('admin_spots_all');
+        const all = (data as Spot[] | null) ?? [];
+        setSpots(all);
+        if (all.length) {
+          mapRef.current?.fitToCoordinates(
+            all.map((s) => ({ latitude: s.lat, longitude: s.lng })),
+            { edgePadding: { top: 120, right: 60, bottom: 120, left: 60 }, animated: true },
+          );
+        }
+        return;
+      }
+      const { data } = await supabase.rpc('spots_nearby', { p_lat: lat, p_lng: lng, p_radius_km: RADIUS_KM });
+      setSpots((data as Spot[] | null) ?? []);
+    },
+    [showAll],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -57,8 +77,8 @@ export default function Explore() {
           showsUserLocation
           showsMyLocationButton={false}
           onRegionChangeComplete={(r, details) => {
-            // Refetch when the user pans far from what we loaded.
-            if (details?.isGesture) load(r.latitude, r.longitude);
+            // Refetch when the user pans far from what we loaded (not needed when everything is shown).
+            if (details?.isGesture && !showAll) load(r.latitude, r.longitude);
           }}
         >
           {spots.map((s) => (
@@ -83,7 +103,11 @@ export default function Explore() {
             contentContainerStyle={{ padding: spacing.lg, paddingTop: 72, gap: spacing.md }}
             renderItem={({ item }) => <SpotCard spot={item} />}
             ListEmptyComponent={
-              <Empty icon="leaf" title="No spots nearby yet" body="Be the first — tap Spot to register an area that needs cleaning." />
+              <Empty
+                icon="leaf"
+                title={showAll ? 'No spots yet' : 'No spots nearby yet'}
+                body="Be the first — tap Spot to register an area that needs cleaning."
+              />
             }
           />
         </SafeAreaView>
@@ -98,6 +122,16 @@ export default function Explore() {
             </Pressable>
           ))}
         </View>
+        {isAdmin && (
+          <View style={styles.toggle}>
+            {(['nearby', 'all'] as const).map((sc) => (
+              <Pressable key={sc} onPress={() => setScope(sc)} style={[styles.toggleBtn, scope === sc && styles.toggleActive]}>
+                <Ionicons name={sc === 'nearby' ? 'navigate' : 'globe'} size={16} color={scope === sc ? '#fff' : colors.text} />
+                <Text style={[styles.toggleText, scope === sc && { color: '#fff' }]}>{sc === 'nearby' ? `${RADIUS_KM} km` : 'All'}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
         {view === 'map' && (
           <Pressable
             style={styles.locate}

@@ -12,7 +12,7 @@ import type { Spot, VolunteerHours } from '@/lib/types';
 
 
 export default function Me() {
-  const { session, profile } = useAuth();
+  const { session, profile, isAdmin } = useAuth();
   const [hours, setHours] = useState<VolunteerHours | null>(null);
   const [spots, setSpots] = useState<Spot[]>([]);
 
@@ -80,6 +80,7 @@ export default function Me() {
       </View>
 
       <View style={{ gap: spacing.sm, marginTop: spacing.lg }}>
+        {isAdmin && <Button title="Admin: all spots & cleanups" icon="globe-outline" onPress={() => router.push('/admin')} />}
         <Button title="Edit profile" icon="create-outline" variant="secondary" onPress={() => router.push('/profile/edit')} />
         <Button title="Privacy policy" icon="shield-checkmark-outline" variant="secondary" onPress={() => Linking.openURL(PRIVACY_URL)} />
         <Button title="Sign out" icon="log-out-outline" variant="secondary" onPress={() => supabase.auth.signOut()} />

@@ -22,14 +22,16 @@ function upcomingQuery(city: string | null | undefined) {
 }
 
 export default function Cleanups() {
-  const { session, profile } = useAuth();
+  const { session, profile, isAdmin } = useAuth();
   const [mine, setMine] = useState<KonaEvent[]>([]);
   const [upcoming, setUpcoming] = useState<KonaEvent[]>([]);
   const [cityOnly, setCityOnly] = useState(true);
+  // Only superadmins can look beyond their own city.
+  const showAll = isAdmin && !cityOnly;
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const uid = session?.user.id;
-  const city = cityOnly ? profile?.city : undefined;
+  const city = showAll ? undefined : profile?.city;
 
   const load = useCallback(async () => {
     if (!uid) return;
@@ -62,7 +64,7 @@ export default function Cleanups() {
 
   const sections = [
     { title: 'Your cleanups', data: activeMine },
-    { title: profile?.city && cityOnly ? `Upcoming in ${profile.city}` : 'Upcoming everywhere', data: upcoming },
+    { title: profile?.city && !showAll ? `Upcoming in ${profile.city}` : 'Upcoming everywhere', data: upcoming },
     { title: 'Past', data: pastMine },
   ].filter((s) => s.data.length > 0 || s.title.startsWith('Upcoming'));
 
@@ -73,7 +75,7 @@ export default function Cleanups() {
       contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       ListHeaderComponent={
-        profile?.city ? (
+        profile?.city && isAdmin ? (
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <Chip label={profile.city} active={cityOnly} onPress={() => setCityOnly(true)} />
             <Chip label="All cities" active={!cityOnly} onPress={() => setCityOnly(false)} />

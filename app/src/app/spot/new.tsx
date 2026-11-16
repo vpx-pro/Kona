@@ -3,13 +3,14 @@ import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import MapView, { Marker, Polygon, Polyline } from 'react-native-maps';
 
 import { Button, Field, text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { ensureLocationPermission, getFix, getRoughPosition } from '@/lib/location';
 import { addSpotPhoto, pickPhoto } from '@/lib/photos';
+import { cityAt, resolvePlace } from '@/lib/places';
 import { errorMessage, supabase } from '@/lib/supabase';
 import { MAP_PROVIDER } from '@/lib/maps';
 import { colors, MUMBAI, radius, spacing } from '@/lib/theme';
@@ -44,6 +45,10 @@ export default function NewSpot() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [locating, setLocating] = useState(false);
+  // Remote spotting: a place name, "lat, lng" or a Google Maps link drops a pin to draw around.
+  const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [pin, setPin] = useState<LatLng | null>(null);
 
   useEffect(() => {
     getRoughPosition()
@@ -118,6 +123,32 @@ export default function NewSpot() {
     if (p) setPoints(squareAround(p, AROUND_ME_HALF_SIDE_M));
   }
 
+  async function findPlace() {
+    const q = query.trim();
+    if (!q) return;
+    setSearching(true);
+    try {
+      const place = await resolvePlace(q);
+      if (!place) {
+        Alert.alert('Not found', 'Try a place name with the city, a Google Maps link, or coordinates like "17.3850, 78.4867".');
+        return;
+      }
+      const p = { latitude: place.latitude, longitude: place.longitude };
+      setPin(p);
+      mapRef.current?.animateToRegion({ ...p, latitudeDelta: 0.004, longitudeDelta: 0.004 }, 400);
+      const found = await cityAt(p);
+      if (found) setCity(found);
+    } catch (e) {
+      Alert.alert('Search', errorMessage(e));
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  function areaAroundPin() {
+    if (pin) setPoints(squareAround(pin, AROUND_ME_HALF_SIDE_M));
+  }
+
   async function addPhoto(source: 'camera' | 'library') {
     try {
       const uri = await pickPhoto(source);
@@ -187,6 +218,21 @@ export default function NewSpot() {
         <KindButton icon="walk-outline" label="Path" sub="Walk or tap a route" active={kind === 'path'} onPress={() => switchKind('path')} />
       </View>
 
+      <View style={styles.search}>
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={findPlace}
+          placeholder="Place, Google Maps link, or lat, lng"
+          placeholderTextColor={colors.muted}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          style={styles.searchInput}
+        />
+        <Button title="Find" icon="search" onPress={findPlace} loading={searching} disabled={!query.trim()} />
+      </View>
+
       <View style={styles.mapWrap}>
         <MapView
           ref={mapRef}
@@ -206,6 +252,13 @@ export default function NewSpot() {
           )}
           {(kind === 'path' || points.length < 3) && points.length >= 2 && (
             <Polyline coordinates={points} strokeColor={colors.accent} strokeWidth={4} />
+          )}
+          {pin && !recording && (
+            <Marker coordinate={pin} anchor={{ x: 0.5, y: 0.5 }} draggable onDragEnd={(e) => setPin(e.nativeEvent.coordinate)}>
+              <View style={styles.pin}>
+                <Ionicons name="location" size={18} color="#fff" />
+              </View>
+            </Marker>
           )}
           {!recording &&
             points.map((p, i) => (
@@ -229,7 +282,9 @@ export default function NewSpot() {
               ? `Recording… ${points.length} points`
               : kind === 'perimeter'
                 ? points.length < 3
-                  ? `Tap the map or use your location to mark corners (${points.length}/3)`
+                  ? pin
+                    ? `Tap corners around the pin (${points.length}/3)`
+                    : `Tap the map or use your location to mark corners (${points.length}/3)`
                   : 'Drag a corner to adjust'
                 : points.length < 2
                   ? 'Tap points along the path, or record by walking'
@@ -239,7 +294,9 @@ export default function NewSpot() {
       </View>
 
       <View style={styles.mapTools}>
-        {kind === 'perimeter' && points.length === 0 ? (
+        {kind === 'perimeter' && points.length === 0 && pin ? (
+          <Button title="Area around pin" icon="scan-outline" variant="primary" onPress={areaAroundPin} style={{ flex: 1 }} />
+        ) : kind === 'perimeter' && points.length === 0 ? (
           <Button title="Area around me" icon="scan-outline" variant="primary" onPress={areaAroundMe} loading={locating} style={{ flex: 1 }} />
         ) : null}
         <Button
@@ -328,6 +385,9 @@ const styles = StyleSheet.create({
   kindActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   kindLabel: { fontWeight: '700', fontSize: 16, color: colors.text },
   kindSub: { fontSize: 12, color: colors.muted },
+  search: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.md, alignItems: 'center' },
+  searchInput: { flex: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10, fontSize: 15, color: colors.text },
+  pin: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primary, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   mapWrap: { height: 360, marginHorizontal: spacing.lg, borderRadius: radius.lg, overflow: 'hidden' },
   mapHint: { position: 'absolute', top: spacing.sm, alignSelf: 'center', backgroundColor: '#000000aa', borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 6 },
   mapHintText: { color: '#fff', fontWeight: '600', fontSize: 13 },
