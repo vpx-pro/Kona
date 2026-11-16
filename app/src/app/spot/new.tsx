@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import MapView, { Marker, Polygon, Polyline } from 'react-native-maps';
 
 import { Button, Field, text } from '@/components/ui';
@@ -218,21 +218,6 @@ export default function NewSpot() {
         <KindButton icon="walk-outline" label="Path" sub="Walk or tap a route" active={kind === 'path'} onPress={() => switchKind('path')} />
       </View>
 
-      <View style={styles.search}>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          onSubmitEditing={findPlace}
-          placeholder="Place, Google Maps link, or lat, lng"
-          placeholderTextColor={colors.muted}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          style={styles.searchInput}
-        />
-        <Button title="Find" icon="search" onPress={findPlace} loading={searching} disabled={!query.trim()} />
-      </View>
-
       <View style={styles.mapWrap}>
         <MapView
           ref={mapRef}
@@ -276,6 +261,27 @@ export default function NewSpot() {
               </Marker>
             ))}
         </MapView>
+        <View style={styles.search}>
+          <Ionicons name="search" size={18} color={colors.muted} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={findPlace}
+            placeholder="Search a place or paste a Maps link"
+            placeholderTextColor={colors.muted}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            style={styles.searchInput}
+          />
+          {searching ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : query ? (
+            <Pressable hitSlop={8} onPress={() => { setQuery(''); setPin(null); }}>
+              <Ionicons name="close-circle" size={20} color={colors.muted} />
+            </Pressable>
+          ) : null}
+        </View>
         <View style={styles.mapHint} pointerEvents="none">
           <Text style={styles.mapHintText}>
             {recording
@@ -283,45 +289,55 @@ export default function NewSpot() {
               : kind === 'perimeter'
                 ? points.length < 3
                   ? pin
-                    ? `Tap corners around the pin (${points.length}/3)`
-                    : `Tap the map or use your location to mark corners (${points.length}/3)`
+                    ? `Tap the corners around the pin · ${points.length}/3`
+                    : `Tap the corners of the area · ${points.length}/3`
                   : 'Drag a corner to adjust'
                 : points.length < 2
-                  ? 'Tap points along the path, or record by walking'
+                  ? 'Tap along the path, or record your walk'
                   : `${points.length} points`}
           </Text>
         </View>
       </View>
 
       <View style={styles.mapTools}>
-        {kind === 'perimeter' && points.length === 0 && pin ? (
-          <Button title="Area around pin" icon="scan-outline" variant="primary" onPress={areaAroundPin} style={{ flex: 1 }} />
-        ) : kind === 'perimeter' && points.length === 0 ? (
-          <Button title="Area around me" icon="scan-outline" variant="primary" onPress={areaAroundMe} loading={locating} style={{ flex: 1 }} />
+        {kind === 'perimeter' && points.length === 0 ? (
+          pin ? (
+            <Button title="Area around pin" icon="scan-outline" onPress={areaAroundPin} style={{ flex: 1 }} />
+          ) : (
+            <Button title="Area around me" icon="scan-outline" onPress={areaAroundMe} loading={locating} style={{ flex: 1 }} />
+          )
+        ) : kind === 'path' ? (
+          <Button
+            title={recording ? 'Stop recording' : 'Record my walk'}
+            icon={recording ? 'stop-circle' : 'radio-button-on'}
+            variant={recording ? 'danger' : 'primary'}
+            onPress={recording ? stopRecording : startRecording}
+            style={{ flex: 1 }}
+          />
         ) : null}
         <Button
-          title="Add my location"
+          title="My location"
           icon="locate"
-          variant={kind === 'perimeter' && points.length === 0 ? 'secondary' : 'primary'}
+          variant={kind === 'perimeter' && points.length > 0 ? 'primary' : 'secondary'}
           onPress={addMyLocation}
           loading={locating}
           disabled={recording}
           style={{ flex: 1 }}
         />
       </View>
-      <View style={styles.mapTools}>
-        <Button title="Undo" icon="arrow-undo" variant="secondary" onPress={() => setPoints((p) => p.slice(0, -1))} disabled={!points.length || recording} style={{ flex: 1 }} />
-        <Button title="Clear" icon="trash-outline" variant="secondary" onPress={() => setPoints([])} disabled={!points.length || recording} style={{ flex: 1 }} />
-        {kind === 'path' && (
-          <Button
-            title={recording ? 'Stop' : 'Record walk'}
-            icon={recording ? 'stop-circle' : 'radio-button-on'}
-            variant={recording ? 'danger' : 'primary'}
-            onPress={recording ? stopRecording : startRecording}
-            style={{ flex: 1.4 }}
-          />
-        )}
-      </View>
+      {points.length > 0 && !recording && (
+        <View style={styles.editRow}>
+          <Text style={styles.editCount}>{points.length} {points.length === 1 ? 'point' : 'points'}</Text>
+          <Pressable hitSlop={8} onPress={() => setPoints((p) => p.slice(0, -1))} style={styles.editBtn}>
+            <Ionicons name="arrow-undo" size={16} color={colors.primary} />
+            <Text style={styles.editText}>Undo</Text>
+          </Pressable>
+          <Pressable hitSlop={8} onPress={() => setPoints([])} style={styles.editBtn}>
+            <Ionicons name="trash-outline" size={16} color={colors.danger} />
+            <Text style={[styles.editText, { color: colors.danger }]}>Clear</Text>
+          </Pressable>
+        </View>
+      )}
 
       <View style={{ padding: spacing.lg, gap: spacing.lg }}>
         <Field label="Name this spot" value={title} onChangeText={setTitle} placeholder="e.g. Juhu Koliwada shore" maxLength={80} />
@@ -380,16 +396,20 @@ function KindButton({ icon, label, sub, active, onPress }: { icon: 'shapes-outli
 }
 
 const styles = StyleSheet.create({
-  kindRow: { flexDirection: 'row', gap: spacing.md, padding: spacing.lg },
+  kindRow: { flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   kind: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
   kindActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   kindLabel: { fontWeight: '700', fontSize: 16, color: colors.text },
   kindSub: { fontSize: 12, color: colors.muted },
-  search: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.md, alignItems: 'center' },
-  searchInput: { flex: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10, fontSize: 15, color: colors.text },
+  search: { position: 'absolute', top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: spacing.md, height: 44, elevation: 4, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  searchInput: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 0 },
+  editRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  editCount: { flex: 1, fontSize: 13, color: colors.muted },
+  editBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  editText: { fontSize: 14, fontWeight: '600', color: colors.primary },
   pin: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primary, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  mapWrap: { height: 360, marginHorizontal: spacing.lg, borderRadius: radius.lg, overflow: 'hidden' },
-  mapHint: { position: 'absolute', top: spacing.sm, alignSelf: 'center', backgroundColor: '#000000aa', borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 6 },
+  mapWrap: { height: 380, marginHorizontal: spacing.lg, borderRadius: radius.lg, overflow: 'hidden' },
+  mapHint: { position: 'absolute', bottom: spacing.sm, alignSelf: 'center', backgroundColor: '#000000aa', borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 6 },
   mapHintText: { color: '#fff', fontWeight: '600', fontSize: 13 },
   vertex: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.accent, borderWidth: 2, borderColor: '#fff' },
   mapTools: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md },

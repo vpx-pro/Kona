@@ -45,6 +45,7 @@ function RootStack() {
       screenOptions={{
         headerTintColor: colors.primary,
         headerTitleStyle: { color: colors.text, fontWeight: '700' },
+        headerBackButtonDisplayMode: 'minimal', // arrow only, never the previous route's name
         contentStyle: { backgroundColor: colors.bg },
       }}
     >
