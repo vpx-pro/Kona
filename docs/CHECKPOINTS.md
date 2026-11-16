@@ -1,0 +1,51 @@
+# Kona build checkpoints
+
+One entry per working session that shipped something. Newest at the bottom. Raw material for the
+launch-day timeline and for #BuildInPublic posts on X (#LeaveCleaner #HarKonaSaaf).
+
+Day numbers count from 24 Oct 2026 (day 1), the day the database was reset and the app took shape.
+
+## 2026-10-24 · Day 1 · Fresh start
+- Chose Supabase project block-hero, dropped the old tables, wrote the Kona schema from scratch.
+- Core loop built in Expo (SDK 57): Spot an area (perimeter or path, photos), Mobilize (onboarding,
+  create/join cleanups), Clean & prove (GPS check-in/out inside the area, organizer before/after photos),
+  verified hours on the profile.
+- First test data: spot "Freedom ghat", Rishikesh, and a cleanup scheduled for 31 Oct.
+
+## 2026-10-28 · Day 5 · Repo on GitHub
+- Whole project pushed to github.com/vpx-pro/Kona (initial commit).
+- Reports with auto-hide, daily limits, hourly auto-close of lapsed cleanups, account deletion,
+  organizer-entered kilos and bags per cleanup.
+
+## 2026-10-30 · Day 7 · Expo SDK 58, Play Store assets
+- Upgraded to Expo SDK 58 (Expo Go on the iPhone had auto-updated), linked EAS project.
+- Play Store listing, icon, feature graphic, privacy policy and data-safety answers written.
+- Google Play Console account "DarpnPro" removed by Google for identity verification; new document
+  uploaded the same evening.
+
+## 2026-10-31 · Day 8 · First Android APK
+- Google Maps Android key created; first EAS preview build (crashed at launch: no Supabase env).
+- Login emails fixed: Brevo SMTP was blocking Supabase's IPs; sender "Kona" now delivers the 6-digit code.
+
+## 2026-11-01 · Day 9 · First APK that runs
+- Root cause of every launch crash found with a local Android emulator: R8 stripped a Room constructor
+  pulled in by react-native-maps. Fixed with keep rules.
+- Build 6 verified on the emulator and shared with volunteers as a direct APK link.
+- All build-time secrets moved to EAS environment variables.
+
+## 2026-11-16 · Day 24 · Roles, remote spotting, Play housekeeping
+- Superadmin role (server-managed). Founder account sees every spot and cleanup; volunteers stay local
+  (25 km on the map, own city on the Cleanups tab).
+- Admin dashboard: spots / cleanups / volunteers / verified hours / kilos, every spot grouped by city.
+- Remote spotting: search a place, paste "lat, lng" or a Google Maps link (incl. share links), drop a
+  pin, draw the area around it. First remote spot: "Maidan garhi talab", New Delhi.
+- Spot screen redesign: floating search on the map, one row of context-aware buttons, arrow-only back
+  button, iOS 26 translucent-header fix on all scrolling screens.
+- Play Console: trader status declared (non-trader); identity document under Google review.
+
+## Still to do (from the pitch deck)
+- SocialCoins ledger + partner redemption
+- AI before/after verification + waste estimate
+- Hotspot map (areas that get dirty again)
+- City-wide impact metrics on the home screen
+- Play Store Internal testing upload once the account is restored
