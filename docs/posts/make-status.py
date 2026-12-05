@@ -59,7 +59,7 @@ def build(spec, fmt):
     fs = 30 if two_col else 29
     while True:
         row = int(fs * 2.0)
-        head_h = int(fs * 7.4)
+        head_h = int(fs * 7.4) if two_col else int(fs * 9.0)
         n1, n2 = len(spec["shipped"]), len(spec["pending"])
         pad = int(fs * 1.35)
         h1 = pad * 2 + int(fs * 1.7) + n1 * row - int(fs * 0.5)
@@ -95,7 +95,10 @@ def build(spec, fmt):
     lab = spec.get("label", "status")
     g.append(text(bx + bw / 2, P - fs * 0.2 + bh + fs * 1.05, lab, int(fs * 0.9), 700, C["mint"], "middle",
                   'letter-spacing="3"'))
-    g.append(text(wx, P + fs * 4.0, spec["tagline"], int(fs * 1.0), 500, C["mint2"]))
+    if two_col:
+        g.append(text(wx, P + fs * 4.0, spec["tagline"], int(fs * 1.0), 500, C["mint2"]))
+    else:
+        g.append(text(P, P + fs * 6.4, spec["tagline"], int(fs * 1.0), 500, C["mint2"]))
     # Cards
     y0 = P + head_h - fs * 1.4
     if two_col:
