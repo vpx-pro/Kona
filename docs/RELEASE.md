@@ -11,9 +11,9 @@ Two release paths. **A** can ship today. **B** needs the Play Console work below
 - [x] Delete-account flow in app (`delete_my_account`)
 - [x] Groups migration applied to block-hero; `events_view`/`groups_view` live
 - [x] `npx tsc --noEmit` and `npx expo lint` clean
-- [ ] Commit, then `cd app && npx eas-cli build --profile preview --platform android`
-- [ ] Install the APK on the local emulator `kona` (see memory/kona-android-emulator) — launch, sign in, map tiles render, report a spot, create a group, organize a cleanup under the group
-- [ ] Update the download link on `docs/index.html`, push
+- [x] Commit, then `cd app && npx eas-cli build --profile preview --platform android` → build a428640d, 2026-12-05
+- [x] Emulator check 2026-12-05: installs, launcher icon + splash correct, sign-in screen renders, no fatal errors (signed-in flows need an OTP, so test those on a phone)
+- [x] Download link on `docs/index.html` updated (push pending)
 - [ ] Share the link with Shiv Ganga Trust + X post (#LeaveCleaner #HarKonaSaaf #BuildInPublic)
 
 Install steps for volunteers: open the link on the phone → Download → tap the file → allow "Install unknown apps" for the browser → Install → open Kona → enter email → type the 6-digit code.
