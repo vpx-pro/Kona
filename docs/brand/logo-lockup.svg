@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200"><defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#17A397"/><stop offset="0.55" stop-color="#0F766E"/><stop offset="1" stop-color="#0A5A53"/>
+  </linearGradient>
+  <linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0">
+    <stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#A7F3D0"/>
+  </linearGradient>
+</defs><g transform="translate(0 400)"><g transform="translate(20 20) scale(0.35)"><rect width="1024" height="1024" rx="230" fill="url(#bg)"/>  <path d="M300 250 V760 H810" fill="none" stroke="#FFFFFF" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M394 666 C 372 470, 560 292, 796 300 C 800 540, 620 688, 394 666 Z" fill="url(#leaf)"/>
+  <path d="M420 640 C 520 520, 640 420, 760 336" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" opacity="0.95"/>
+  <path d="M838 190 l 16 46 l 46 16 l -46 16 l -16 46 l -16 -46 l -46 -16 l 46 -16 Z" fill="#FBBF24"/></g>
+  <text x="420" y="235" font-family="-apple-system, Helvetica Neue, Arial, sans-serif" font-size="190" font-weight="800" fill="#0F766E" letter-spacing="-5">Kona</text>
+  <text x="428" y="310" font-family="-apple-system, Helvetica Neue, Arial, sans-serif" font-size="44" font-weight="600" fill="#115E59">Leave every corner cleaner.</text></g></svg>

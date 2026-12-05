@@ -1,9 +1,9 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { SpotCard } from '@/components/SpotCard';
-import { Chip, Empty, text } from '@/components/ui';
+import { Button, Chip, Empty, text } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { colors, formatHours, spacing } from '@/lib/theme';
 import type { Spot, SpotStatus } from '@/lib/types';
@@ -20,6 +20,7 @@ type Overview = {
   volunteers: number;
   verified_minutes: number;
   waste_kg: number;
+  groups: number;
 };
 
 const FILTERS: { key: SpotStatus | 'all'; label: string }[] = [
@@ -87,6 +88,12 @@ export default function Admin() {
               </View>
             </View>
           )}
+          <Button
+            title={`Volunteer groups${overview ? ` · ${overview.groups}` : ''}`}
+            icon="people-circle-outline"
+            variant="secondary"
+            onPress={() => router.push('/groups')}
+          />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             {FILTERS.map((f) => (
               <Chip key={f.key} label={f.label} active={filter === f.key} onPress={() => setFilter(f.key)} />

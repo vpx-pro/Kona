@@ -5,11 +5,14 @@ import { RefreshControl, SectionList, Text, View } from 'react-native';
 import { EventCard } from '@/components/EventCard';
 import { Chip, Empty, text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { useGroup } from '@/lib/groups';
 import { supabase } from '@/lib/supabase';
 import { spacing } from '@/lib/theme';
 import type { KonaEvent } from '@/lib/types';
 
-function upcomingQuery(city: string | null | undefined) {
+type Scope = 'city' | 'group' | 'all';
+
+function upcomingQuery(scope: Scope, city: string | null | undefined, groupId: string | null | undefined) {
   let q = supabase
     .from('events_view')
     .select('*')
@@ -17,7 +20,8 @@ function upcomingQuery(city: string | null | undefined) {
     .gte('ends_at', new Date().toISOString())
     .order('starts_at')
     .limit(100);
-  if (city) q = q.ilike('city', city);
+  if (scope === 'group' && groupId) q = q.eq('group_id', groupId);
+  else if (scope === 'city' && city) q = q.ilike('city', city);
   return q;
 }
 
@@ -25,13 +29,16 @@ export default function Cleanups() {
   const { session, profile, isAdmin } = useAuth();
   const [mine, setMine] = useState<KonaEvent[]>([]);
   const [upcoming, setUpcoming] = useState<KonaEvent[]>([]);
-  const [cityOnly, setCityOnly] = useState(true);
-  // Only superadmins can look beyond their own city.
-  const showAll = isAdmin && !cityOnly;
+  const [scopeChoice, setScopeChoice] = useState<Scope>('city');
+  const group = useGroup(profile?.group_id);
+  // Only superadmins can look beyond their own city; the group scope needs a group.
+  const scope: Scope = scopeChoice === 'all' && !isAdmin ? 'city' : scopeChoice === 'group' && !group ? 'city' : scopeChoice;
+  const showAll = scope === 'all';
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const uid = session?.user.id;
-  const city = showAll ? undefined : profile?.city;
+  const city = profile?.city;
+  const groupId = group?.id;
 
   const load = useCallback(async () => {
     if (!uid) return;
@@ -43,12 +50,12 @@ export default function Cleanups() {
       myIds.length
         ? supabase.from('events_view').select('*').in('id', myIds).order('starts_at', { ascending: false }).limit(50)
         : Promise.resolve({ data: [] }),
-      upcomingQuery(city),
+      upcomingQuery(scope, city, groupId),
     ]);
     const mineList = (my as KonaEvent[]) ?? [];
     setMine(mineList);
     setUpcoming(((open as KonaEvent[]) ?? []).filter((e) => !myIds.includes(e.id)));
-  }, [uid, city]);
+  }, [uid, city, scope, groupId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -64,7 +71,11 @@ export default function Cleanups() {
 
   const sections = [
     { title: 'Your cleanups', data: activeMine },
-    { title: profile?.city && !showAll ? `Upcoming in ${profile.city}` : 'Upcoming everywhere', data: upcoming },
+    {
+      title:
+        scope === 'group' && group ? `Upcoming with ${group.name}` : profile?.city && !showAll ? `Upcoming in ${profile.city}` : 'Upcoming everywhere',
+      data: upcoming,
+    },
     { title: 'Past', data: pastMine },
   ].filter((s) => s.data.length > 0 || s.title.startsWith('Upcoming'));
 
@@ -75,10 +86,11 @@ export default function Cleanups() {
       contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       ListHeaderComponent={
-        profile?.city && isAdmin ? (
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <Chip label={profile.city} active={cityOnly} onPress={() => setCityOnly(true)} />
-            <Chip label="All cities" active={!cityOnly} onPress={() => setCityOnly(false)} />
+        profile?.city && (isAdmin || group) ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            <Chip label={profile.city} active={scope === 'city'} onPress={() => setScopeChoice('city')} />
+            {group && <Chip label={group.name} active={scope === 'group'} onPress={() => setScopeChoice('group')} />}
+            {isAdmin && <Chip label="All cities" active={scope === 'all'} onPress={() => setScopeChoice('all')} />}
           </View>
         ) : undefined
       }

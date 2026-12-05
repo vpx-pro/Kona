@@ -25,6 +25,7 @@ export function EventCard({ event, showSpot }: { event: KonaEvent; showSpot?: bo
       </View>
       <Text style={styles.title}>{event.title}</Text>
       {showSpot && <Row icon="location-outline" text={`${event.spot_title} · ${event.city}`} />}
+      {event.group_name && <Row icon="people-circle-outline" text={`With ${event.group_name}`} />}
       <Row icon="time-outline" text={formatWhen(event.starts_at, event.ends_at)} />
       <Row icon="people-outline" text={`${event.joined_count}/${event.max_volunteers} volunteers · by ${event.organizer_name ?? 'organizer'}`} />
     </Pressable>

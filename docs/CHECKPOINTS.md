@@ -43,9 +43,25 @@ Day numbers count from 24 Oct 2026 (day 1), the day the database was reset and t
   button, iOS 26 translucent-header fix on all scrolling screens.
 - Play Console: trader status declared (non-trader); identity document under Google review.
 
+## 2026-12-01 · Day 39 · Volunteer groups, Play account restored
+- Google Play Console identity verification approved; only a "dormant account" warning remains
+  (publish an app by 17 Jan 2027).
+- Volunteer groups: an NGO/trust/club onboards under one banner (first target: Shiv Ganga Trust,
+  Rishikesh). Superadmins create a group with a join code; volunteers enter the code during onboarding,
+  on Edit profile, or via an invite link (kona://join/CODE, join.html on the site). One group per
+  volunteer; individual profiles and hours unchanged.
+- Group page: verified hours, cleanups done, kilos, members (leads can promote/remove), invite share.
+- Cleanups can be organized "as" the group; cards and the Cleanups tab show "With <group>" and a
+  group filter. Admin dashboard links to all groups.
+
 ## Still to do (from the pitch deck)
 - SocialCoins ledger + partner redemption
 - AI before/after verification + waste estimate
 - Hotspot map (areas that get dirty again)
 - City-wide impact metrics on the home screen
-- Play Store Internal testing upload once the account is restored
+- Play Store Internal testing upload (account restored 2026-12-01) — see docs/RELEASE.md
+
+## 2026-12-05 · Day 43 · Logo, release checklist
+- New brand mark: white corner bracket with a leaf sprouting from the crook and an amber spark on a teal gradient. Full icon set regenerated (icon, adaptive foreground/background/monochrome, splash, favicon); SVG sources + Play feature graphic + lockup in `docs/brand/` (`generate.sh` rebuilds everything with Quick Look + sips, no extra tools).
+- `docs/RELEASE.md`: two-path release checklist (direct APK today; Play Console steps, data-safety answers, listing copy). Known Play blocker: reviewer sign-in needs a password account because login is OTP-only.
+- Dev-client testing on the Android phone over LAN (build c7f7133b); Mac IP moved to 192.168.1.2.

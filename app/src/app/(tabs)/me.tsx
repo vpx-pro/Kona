@@ -1,10 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SpotCard } from '@/components/SpotCard';
 import { Button, Card, text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { useGroup } from '@/lib/groups';
 import { deleteMyPhotos } from '@/lib/photos';
 import { errorMessage, supabase } from '@/lib/supabase';
 import { colors, formatHours, PRIVACY_URL, spacing } from '@/lib/theme';
@@ -15,6 +17,7 @@ export default function Me() {
   const { session, profile, isAdmin } = useAuth();
   const [hours, setHours] = useState<VolunteerHours | null>(null);
   const [spots, setSpots] = useState<Spot[]>([]);
+  const group = useGroup(profile?.group_id);
 
   useFocusEffect(
     useCallback(() => {
@@ -58,6 +61,26 @@ export default function Me() {
         </Text>
       </View>
 
+      {group ? (
+        <Pressable onPress={() => router.push(`/group/${group.id}`)} style={styles.groupRow}>
+          <Ionicons name="people-circle" size={32} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.groupName}>{group.name}</Text>
+            <Text style={styles.statLabel}>
+              {group.city} · {group.member_count} {group.member_count === 1 ? 'member' : 'members'}
+              {profile?.group_lead ? ' · you lead' : ''}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+        </Pressable>
+      ) : (
+        <Pressable onPress={() => router.push('/profile/edit')} style={styles.groupRow}>
+          <Ionicons name="people-circle-outline" size={32} color={colors.muted} />
+          <Text style={[text.muted, { flex: 1 }]}>Part of a volunteer group or trust? Enter its code.</Text>
+          <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+        </Pressable>
+      )}
+
       <View style={styles.stats}>
         <Stat value={formatHours(hours?.verified_minutes ?? 0)} label="Verified hours" big />
         <Stat value={String(hours?.cleanups ?? 0)} label="Cleanups" />
@@ -82,6 +105,7 @@ export default function Me() {
       <View style={{ gap: spacing.sm, marginTop: spacing.lg }}>
         {isAdmin && <Button title="Admin: all spots & cleanups" icon="globe-outline" onPress={() => router.push('/admin')} />}
         <Button title="Edit profile" icon="create-outline" variant="secondary" onPress={() => router.push('/profile/edit')} />
+        <Button title="Volunteer groups" icon="people-outline" variant="secondary" onPress={() => router.push('/groups')} />
         <Button title="Privacy policy" icon="shield-checkmark-outline" variant="secondary" onPress={() => Linking.openURL(PRIVACY_URL)} />
         <Button title="Sign out" icon="log-out-outline" variant="secondary" onPress={() => supabase.auth.signOut()} />
         <Button title="Delete account" variant="ghost" onPress={deleteAccount} />
@@ -104,4 +128,6 @@ const styles = StyleSheet.create({
   stat: { flex: 1, backgroundColor: colors.card, borderRadius: 16, padding: spacing.md, borderWidth: 1, borderColor: colors.border, gap: 2 },
   statValue: { fontSize: 22, fontWeight: '800', color: colors.text },
   statLabel: { fontSize: 12, color: colors.muted, fontWeight: '600' },
+  groupRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.card, padding: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
+  groupName: { fontSize: 15, fontWeight: '700', color: colors.text },
 });

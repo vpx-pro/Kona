@@ -3,6 +3,7 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { parseJoinCode, savePendingCode } from './groups';
 import { supabase } from './supabase';
 import type { Profile } from './types';
 
@@ -52,9 +53,12 @@ export async function signInWithGoogle(): Promise<void> {
   if (result.type === 'success') await handleAuthLink(result.url);
 }
 
-/** Handles the sign-in link from the email (kona://auth?code=...). */
+/** Handles the sign-in link from the email (kona://auth?code=...) and group invites (kona://join/CODE). */
 async function handleAuthLink(url: string | null) {
   if (!url) return;
+  // A group invite opened before sign-in/onboarding is kept until the profile form can use it.
+  const groupCode = parseJoinCode(url);
+  if (groupCode) await savePendingCode(groupCode);
   const { queryParams } = Linking.parse(url);
   const code = queryParams?.code;
   if (typeof code === 'string') await supabase.auth.exchangeCodeForSession(code);

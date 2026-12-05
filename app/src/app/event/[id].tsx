@@ -192,6 +192,7 @@ export default function EventDetail() {
       message:
         `Join me for a cleanup with Kona 🌊\n\n${event.title}\n📍 ${spot.title}, ${spot.city}\n🗓 ${formatWhen(event.starts_at, event.ends_at)}` +
         (event.meeting_point ? `\n🚩 Meet: ${event.meeting_point}` : '') +
+        (event.group_name ? `\n🤝 With ${event.group_name}` : '') +
         `\n\nMap: https://maps.google.com/?q=${event.lat},${event.lng}\nGet the Kona app: ${PLAY_STORE_URL}\n\n#LeaveCleaner #HarKonaSaaf`,
     });
 
@@ -233,6 +234,11 @@ export default function EventDetail() {
         <Row icon="time-outline" text={formatWhen(event.starts_at, event.ends_at)} />
         {event.meeting_point && <Row icon="flag-outline" text={`Meet: ${event.meeting_point}`} />}
         <Row icon="people-outline" text={`${event.joined_count}/${event.max_volunteers} volunteers · organized by ${isOrganizer ? 'you' : event.organizer_name ?? 'organizer'}`} />
+        {event.group_name && event.group_id && (
+          <Pressable onPress={() => router.push(`/group/${event.group_id}`)}>
+            <Row icon="people-circle-outline" text={`With ${event.group_name}`} />
+          </Pressable>
+        )}
         <Pressable
           onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${event.lat},${event.lng}`)}
         >

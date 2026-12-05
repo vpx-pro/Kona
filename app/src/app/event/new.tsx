@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Chip, Field, text } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { useGroup } from '@/lib/groups';
 import { remindMe } from '@/lib/reminders';
 import { errorMessage, supabase } from '@/lib/supabase';
 import { colors, radius, spacing } from '@/lib/theme';
@@ -27,6 +29,9 @@ export default function NewEvent() {
   const [meetingPoint, setMeetingPoint] = useState('');
   const [max, setMax] = useState('20');
   const [busy, setBusy] = useState(false);
+  const { profile } = useAuth();
+  const group = useGroup(profile?.group_id);
+  const [underGroup, setUnderGroup] = useState(true);
 
   function pick(mode: 'date' | 'time') {
     const apply = (d: Date) =>
@@ -55,6 +60,7 @@ export default function NewEvent() {
       p_ends_at: endsAt.toISOString(),
       p_meeting_point: meetingPoint.trim(),
       p_max_volunteers: maxVolunteers,
+      p_group_id: group && underGroup ? group.id : null,
     });
     setBusy(false);
     if (error) return Alert.alert('Could not create cleanup', errorMessage(error));
@@ -117,6 +123,17 @@ export default function NewEvent() {
         </View>
       </View>
 
+      {group && (
+        <View style={{ gap: spacing.sm }}>
+          <Text style={text.h3}>Organize as</Text>
+          <View style={styles.chips}>
+            <Chip label={group.name} active={underGroup} onPress={() => setUnderGroup(true)} />
+            <Chip label="Just me" active={!underGroup} onPress={() => setUnderGroup(false)} />
+          </View>
+          <Text style={styles.sub2}>{underGroup ? `Shows "With ${group.name}" on the cleanup and counts toward the group's impact.` : 'Listed under your name only.'}</Text>
+        </View>
+      )}
+
       <Field
         label="Details (optional)"
         value={description}
@@ -142,6 +159,7 @@ const styles = StyleSheet.create({
   pickerLabel: { fontSize: 12, color: colors.muted, fontWeight: '600' },
   pickerValue: { fontSize: 16, color: colors.text, fontWeight: '600' },
   sub: { fontSize: 14, fontWeight: '600', color: colors.text, marginTop: spacing.sm },
+  sub2: { fontSize: 12, color: colors.muted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   note: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: spacing.md },
   noteText: { color: colors.primaryDark, fontSize: 13, lineHeight: 19 },

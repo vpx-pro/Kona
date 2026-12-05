@@ -63,6 +63,9 @@ function RootStack() {
         <Stack.Screen name="event/[id]" options={{ title: 'Cleanup' }} />
         <Stack.Screen name="profile/edit" options={{ title: 'Edit profile' }} />
         <Stack.Screen name="admin" options={{ title: 'Admin' }} />
+        <Stack.Screen name="groups" options={{ title: 'Volunteer groups' }} />
+        <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
+        <Stack.Screen name="join/[code]" options={{ title: 'Join a group' }} />
       </Stack.Protected>
     </Stack>
   );

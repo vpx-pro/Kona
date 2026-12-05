@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Join a group on Kona</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:640px;margin:0 auto;padding:48px 20px;color:#1f2937;line-height:1.55}h1{color:#0F766E}a{color:#0F766E}.code{display:inline-block;font-size:28px;font-weight:800;letter-spacing:2px;background:#CCFBF1;color:#115E59;padding:8px 16px;border-radius:12px}.btn{display:inline-block;background:#0F766E;color:#fff;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:12px;margin:8px 8px 8px 0}.btn.alt{background:#CCFBF1;color:#115E59}ol{padding-left:20px}</style></head>
+<body><h1>Kona</h1>
+<p>You’ve been invited to join a volunteer group on Kona. Your group code:</p>
+<p><span class="code" id="code">—</span></p>
+<p><a class="btn" id="open" href="#">Open in Kona</a><a class="btn alt" href="https://play.google.com/store/apps/details?id=in.kona.app">Get Kona on Google Play</a></p>
+<ol>
+<li>Install Kona and sign in with your email.</li>
+<li>Enter the code above in <strong>Group code</strong> when you set up your profile (or later under <strong>Edit profile</strong>).</li>
+<li>Your hours and cleanups count for you <em>and</em> for the group.</li>
+</ol>
+<p><a href="index.html">About Kona</a> · <a href="privacy.html">Privacy policy</a></p>
+<script>
+var code=(new URLSearchParams(location.search).get('code')||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase().slice(0,12);
+if(code){document.getElementById('code').textContent=code;document.getElementById('open').href='kona://join/'+code;}
+else{document.getElementById('open').style.display='none';}
+</script>
+</body></html>

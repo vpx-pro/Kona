@@ -15,6 +15,42 @@ export type Profile = {
   avatar_path: string | null;
   onboarded: boolean;
   created_at: string;
+  /** Volunteer group (NGO / trust / club) this person belongs to, if any. One per profile. */
+  group_id: string | null;
+  group_lead: boolean;
+  group_joined_at: string | null;
+};
+
+/** A row of public.groups (what join_group / admin_create_group return). */
+export type GroupRow = {
+  id: string;
+  name: string;
+  city: string;
+  description: string | null;
+  join_code: string;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type Group = GroupRow & { member_count: number };
+
+export type GroupSummary = {
+  members: number;
+  cleanups: number;
+  upcoming: number;
+  verified_minutes: number;
+  waste_kg: number;
+};
+
+export type GroupMember = {
+  user_id: string;
+  full_name: string | null;
+  city: string | null;
+  avatar_path: string | null;
+  group_lead: boolean;
+  group_joined_at: string | null;
+  cleanups: number;
+  verified_minutes: number;
 };
 
 type GeoJSON =
@@ -58,6 +94,7 @@ export type KonaEvent = {
   after_photo_at: string | null;
   waste_kg: number | null;
   waste_bags: number | null;
+  group_id: string | null;
   created_at: string;
   spot_title: string;
   city: string;
@@ -65,6 +102,7 @@ export type KonaEvent = {
   lat: number;
   lng: number;
   organizer_name: string | null;
+  group_name: string | null;
 };
 
 export type Participation = {
