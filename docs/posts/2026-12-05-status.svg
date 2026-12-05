@@ -32,7 +32,7 @@
 <rect x="825" y="250" width="705" height="470" rx="28" fill="#063F3A" fill-opacity="0.45"/>
 <text x="865" y="315" font-family="Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="800" fill="#FDE68A">BEFORE PLAY STORE</text>
 <g font-family="Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="500" fill="#F0FDFA">
-  <g transform="translate(865 350)"><circle cx="16" cy="18" r="14" fill="none" stroke="#FBBF24" stroke-width="4"/><text x="50" y="28">A review login (ours is OTP-only, reviewers can't get it)</text></g>
+  <g transform="translate(865 350)"><circle cx="16" cy="18" r="14" fill="none" stroke="#FBBF24" stroke-width="4"/><text x="50" y="28">A review login (reviewers can't get our email code)</text></g>
   <g transform="translate(865 410)"><circle cx="16" cy="18" r="14" fill="none" stroke="#FBBF24" stroke-width="4"/><text x="50" y="28">Phone screenshots for the listing</text></g>
   <g transform="translate(865 470)"><circle cx="16" cy="18" r="14" fill="none" stroke="#FBBF24" stroke-width="4"/><text x="50" y="28">Maps key: add Play's signing fingerprint</text></g>
   <g transform="translate(865 530)"><circle cx="16" cy="18" r="14" fill="none" stroke="#FBBF24" stroke-width="4"/><text x="50" y="28">Listing, content rating, data-safety form</text></g>
