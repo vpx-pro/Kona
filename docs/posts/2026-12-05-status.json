@@ -1,0 +1,27 @@
+{
+  "day": 43,
+  "date": "2026-12-05",
+  "label": "STATUS",
+  "tagline": "Leave every corner cleaner. Spot it · Clean it · Prove it",
+  "shipped_title": "SHIPPED · Android APK 1.0.0",
+  "shipped": [
+    "Spot a dirty corner, draw the area, add photos",
+    "Organize a cleanup, volunteers join",
+    "Proof: GPS check-in + before/after photos",
+    "Verified hours, cleanups and kg per volunteer",
+    "Volunteer groups: one code, one banner (NEW)",
+    "A real logo, finally"
+  ],
+  "pending_title": "BEFORE PLAY STORE",
+  "pending": [
+    "A password login for Google's reviewers",
+    "Phone screenshots for the listing",
+    "Maps key: add Play's signing fingerprint",
+    "Listing, content rating, data-safety form",
+    "Internal test → Production"
+  ],
+  "pending_note": "Account verified. No 14-day test needed. Just work left.",
+  "footer": "Android APK out now",
+  "hashtags": "#LeaveCleaner #HarKonaSaaf #BuildInPublic",
+  "footer_right": "First group onboarding: Shiv Ganga Trust, Rishikesh"
+}

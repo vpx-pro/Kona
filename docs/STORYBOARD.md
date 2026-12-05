@@ -59,7 +59,8 @@ Ganga banks. Their code will be SHIVGANGA. Cleanups can be organized "as" the gr
 email-code login, which Google's reviewers can't receive), phone screenshots, and the Play signing
 fingerprint added to the Maps key. Account deadline to publish something: 17 Jan 2027.
 **Visuals available.** `docs/brand/icon-1024.png` (icon), `docs/brand/logo-lockup.png` (wordmark),
-`docs/brand/feature-graphic.png` (1024×500 banner). Emulator shots of splash + sign-in exist from the session.
+`docs/brand/feature-graphic.png` (1024×500 banner). Status graphics for X and Instagram in `docs/posts/2026-12-05-status-*.png`
+(theme + generator in `docs/posts/THEME.md`, so every future status post matches).
 **Hooks.**
 - "Kona means corner. So the logo is a corner, with something green growing out of it."
 - "Day 43: first release. Not on the Play Store yet. A link you can install today, built for one trust in Rishikesh that cleans the Ganga."
