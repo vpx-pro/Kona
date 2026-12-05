@@ -19,9 +19,9 @@ M
 svg() { echo "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$1\" height=\"$1\" viewBox=\"0 0 $1 $1\">$DEFS$2</svg>"; }
 FONT='-apple-system, Helvetica Neue, Arial, sans-serif'
 svg 1024 "<rect width=\"1024\" height=\"1024\" fill=\"url(#bg)\"/>$(mark 'url(#leaf)' '#FBBF24' '#FFFFFF' '#FFFFFF')" > icon.svg
-svg 1024 "<g transform=\"translate(512 512) scale(0.8) translate(-512 -512)\">$(mark 'url(#leaf)' '#FBBF24' '#FFFFFF' '#FFFFFF')</g>" > android-icon-foreground.svg
+svg 1024 "<g transform=\"translate(512 512) scale(0.72) translate(-512 -512)\">$(mark 'url(#leaf)' '#FBBF24' '#FFFFFF' '#FFFFFF')</g>" > android-icon-foreground.svg
 svg 1024 "<rect width=\"1024\" height=\"1024\" fill=\"url(#bg)\"/>" > android-icon-background.svg
-svg 1024 "<g transform=\"translate(512 512) scale(0.8) translate(-512 -512)\">$(mark '#FFFFFF' '#FFFFFF' '#FFFFFF' 'none')</g>" > android-icon-monochrome.svg
+svg 1024 "<g transform=\"translate(512 512) scale(0.72) translate(-512 -512)\">$(mark '#FFFFFF' '#FFFFFF' '#FFFFFF' 'none')</g>" > android-icon-monochrome.svg
 svg 1024 "$(mark '#CCFBF1' '#FBBF24' '#FFFFFF' '#0F766E')" > splash-icon.svg
 # Banners drawn in the top band of a square canvas, cropped afterwards.
 svg 1024 "<g transform=\"translate(0 262)\"><rect width=\"1024\" height=\"500\" fill=\"url(#bg)\"/>
