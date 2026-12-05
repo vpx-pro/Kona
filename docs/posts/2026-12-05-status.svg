@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600" viewBox="0 0 1600 1600">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17A397"/><stop offset="0.55" stop-color="#0F766E"/><stop offset="1" stop-color="#0A5A53"/></linearGradient>
+  <linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#A7F3D0"/></linearGradient>
+</defs>
+<g transform="translate(0 350)">
+<rect width="1600" height="900" fill="url(#bg)"/>
+<!-- mark -->
+<g transform="translate(70 60) scale(0.19)">
+  <path d="M300 250 V760 H810" fill="none" stroke="#FFFFFF" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M394 666 C 372 470, 560 292, 796 300 C 800 540, 620 688, 394 666 Z" fill="url(#leaf)"/>
+  <path d="M420 640 C 520 520, 640 420, 760 336" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+  <path d="M838 190 l 16 46 l 46 16 l -46 16 l -16 46 l -16 -46 l -46 -16 l 46 -16 Z" fill="#FBBF24"/>
+</g>
+<text x="290" y="135" font-family="Helvetica Neue, Arial, sans-serif" font-size="84" font-weight="800" fill="#FFFFFF" letter-spacing="-2">Kona</text>
+<text x="500" y="135" font-family="Helvetica Neue, Arial, sans-serif" font-size="40" font-weight="600" fill="#99F6E4">Day 43 · status</text>
+<text x="290" y="190" font-family="Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="500" fill="#CCFBF1">Leave every corner cleaner. Spot it · Clean it · Prove it</text>
+
+<!-- Shipped card -->
+<rect x="70" y="250" width="705" height="470" rx="28" fill="#FFFFFF" fill-opacity="0.10"/>
+<text x="110" y="315" font-family="Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="800" fill="#FFFFFF">SHIPPED  ·  Android APK 1.0.0</text>
+<g font-family="Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="500" fill="#F0FDFA">
+  <g transform="translate(110 350)"><circle cx="16" cy="18" r="16" fill="#34D399"/><path d="M8 18 l6 6 l11 -12" fill="none" stroke="#063F3A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="28">Spot a dirty corner, draw the area, add photos</text></g>
+  <g transform="translate(110 410)"><circle cx="16" cy="18" r="16" fill="#34D399"/><path d="M8 18 l6 6 l11 -12" fill="none" stroke="#063F3A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="28">Organize a cleanup, volunteers join</text></g>
+  <g transform="translate(110 470)"><circle cx="16" cy="18" r="16" fill="#34D399"/><path d="M8 18 l6 6 l11 -12" fill="none" stroke="#063F3A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="28">Proof: GPS check-in + before/after photos</text></g>
+  <g transform="translate(110 530)"><circle cx="16" cy="18" r="16" fill="#34D399"/><path d="M8 18 l6 6 l11 -12" fill="none" stroke="#063F3A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="28">Verified hours, cleanups and kg per volunteer</text></g>
+  <g transform="translate(110 590)"><circle cx="16" cy="18" r="16" fill="#34D399"/><path d="M8 18 l6 6 l11 -12" fill="none" stroke="#063F3A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="28">Volunteer groups: one code, one banner (NEW)</text></g>
+  <g transform="translate(110 650)"><circle cx="16" cy="18" r="16" fill="#34D399"/><path d="M8 18 l6 6 l11 -12" fill="none" stroke="#063F3A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="28">A real logo, finally</text></g>
+</g>
+
+<!-- Pending card -->
+<rect x="825" y="250" width="705" height="470" rx="28" fill="#063F3A" fill-opacity="0.45"/>
+<text x="865" y="315" font-family="Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="800" fill="#FDE68A">BEFORE PLAY STORE</text>
+<g font-family="Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="500" fill="#F0FDFA">
+  <g transform="translate(865 350)"><circle cx="16" cy="18" r="14" fill="none" stroke="#FBBF24" stroke-width="4"/><text x="50" y="28">A review login (ours is OTP-only, reviewers can't get it)</text></g>
+  <g transform="translate(865 410)"><circle cx="16" cy="18" r="14" fill="none" stroke="#FBBF24" stroke-width="4"/><text x="50" y="28">Phone screenshots for the listing</text></g>
+  <g transform="translate(865 470)"><circle cx="16" cy="18" r="14" fill="none" stroke="#FBBF24" stroke-width="4"/><text x="50" y="28">Maps key: add Play's signing fingerprint</text></g>
+  <g transform="translate(865 530)"><circle cx="16" cy="18" r="14" fill="none" stroke="#FBBF24" stroke-width="4"/><text x="50" y="28">Listing, content rating, data-safety form</text></g>
+  <g transform="translate(865 590)"><circle cx="16" cy="18" r="14" fill="none" stroke="#FBBF24" stroke-width="4"/><text x="50" y="28">Internal test → Production</text></g>
+</g>
+<text x="865" y="690" font-family="Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="600" fill="#99F6E4">Account verified. No 14-day test needed. Just work left.</text>
+
+<!-- footer -->
+<text x="70" y="810" font-family="Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="700" fill="#FFFFFF">Android APK out now · vpx-pro.github.io/Kona</text>
+<text x="70" y="856" font-family="Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="600" fill="#99F6E4">#LeaveCleaner  #HarKonaSaaf  #BuildInPublic</text>
+<text x="1530" y="856" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="600" fill="#CCFBF1">First group onboarding: Shiv Ganga Trust, Rishikesh</text>
+</g>
+</svg>
