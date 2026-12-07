@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { useGroup } from '@/lib/groups';
 import { deleteMyPhotos } from '@/lib/photos';
 import { errorMessage, supabase } from '@/lib/supabase';
-import { colors, formatHours, PRIVACY_URL, spacing } from '@/lib/theme';
+import { CHAI_COINS, COINS_PER_HOUR, colors, formatHours, PRIVACY_URL, spacing } from '@/lib/theme';
 import type { Spot, VolunteerHours } from '@/lib/types';
 
 
@@ -52,6 +52,10 @@ export default function Me() {
     );
   }
 
+  const coins = hours?.coins ?? 0;
+  const chais = Math.floor(coins / CHAI_COINS);
+  const toNext = CHAI_COINS - (coins % CHAI_COINS);
+
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl }}>
       <View style={{ gap: 4 }}>
@@ -91,9 +95,15 @@ export default function Me() {
       )}
 
       <Card style={{ backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }}>
-        <Text style={[text.h3, { color: colors.primaryDark }]}>SocialCoins are coming 🪙</Text>
+        <Text style={[text.h3, { color: colors.primaryDark }]}>
+          🪙 {coins} SocialCoin{coins === 1 ? '' : 's'}
+          {chais > 0 ? ` · ${chais} chai${chais === 1 ? '' : 's'} earned` : ''}
+        </Text>
+        <View style={styles.coinTrack}>
+          <View style={[styles.coinFill, { width: `${Math.round((toNext === CHAI_COINS ? 0 : (CHAI_COINS - toNext) / CHAI_COINS) * 100)}%` }]} />
+        </View>
         <Text style={{ color: colors.primaryDark }}>
-          Every verified hour you log now will count toward SocialCoins you can redeem at partner cafés.
+          {toNext} more coin{toNext === 1 ? '' : 's'} to your next chai. You earn {COINS_PER_HOUR} coins for every verified hour; {CHAI_COINS} coins is one chai. Redeeming at partner cafés is coming.
         </Text>
       </Card>
 
@@ -129,5 +139,7 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 22, fontWeight: '800', color: colors.text },
   statLabel: { fontSize: 12, color: colors.muted, fontWeight: '600' },
   groupRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.card, padding: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
+  coinTrack: { height: 8, borderRadius: 4, backgroundColor: '#ffffffaa', overflow: 'hidden' },
+  coinFill: { height: 8, borderRadius: 4, backgroundColor: colors.accent },
   groupName: { fontSize: 15, fontWeight: '700', color: colors.text },
 });

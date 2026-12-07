@@ -80,3 +80,11 @@ fingerprint added to the Maps key. Account deadline to publish something: 17 Jan
 - Why "proof" is the product: GPS inside the area, before/after from the organizer, nothing self-reported.
 - SocialCoins: verified hours → coffee at partner cafés (not built yet; promised on the Me tab).
 - Hotspots: corners that get dirty again, and what that says about the city.
+
+## Chapter 6 · What is an hour worth? (7 Dec 2026, Day 45)
+**Beat.** The first Shiv Ganga weekend: 15 volunteers, about 1.5 hours, 300+ kg of plastic off the bank. At the end someone sponsored chai for everyone, ₹20 a cup. That became Kona's exchange rate: 1.5 verified hours = 15 SocialCoins = one chai.
+**Human moment.** Nobody planned the chai. The points system was normalised on a stranger's kindness.
+**Also.** The trust's lead can now end any cleanup run under the trust's banner, so the person with the phone doesn't have to be the person who created the event.
+**Hooks.**
+- "We needed to decide what an hour of cleaning is worth. A stranger answered it for us with 15 cups of chai."
+- "10 coins an hour. 15 coins a chai. Only hours with before and after photos count."

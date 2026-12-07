@@ -48,6 +48,8 @@ A reminder is scheduled on the phone for the start.
 
 **Me tab.** Verified hours, cleanups done, kilos collected (shared credit from the cleanups you were in); spots you reported; edit profile; volunteer groups; privacy policy; sign out; delete account (removes profile, spots, cleanups organized, photos and hours).
 
+**SocialCoins.** 10 coins for every verified hour (1 per 6 minutes). 15 coins = one chai, based on the first Shiv Ganga cleanup where 1.5 hours of work earned a sponsored ₹20 chai. The Me tab shows the balance and progress to the next chai. Redeeming at partner cafés is not built yet.
+
 **Safety and content.** Report a spot or photo that shouldn't be there; reported content auto-hides
 after enough reports. Daily limits stop spam.
 
@@ -91,6 +93,8 @@ Everything a member has, plus on the group page:
 - **Invite**: share the code and link in one tap.
 - **Make / remove lead** for any member.
 - **Remove a member** from the group.
+- **Run any cleanup organized under the group**, even one a member created: take the before/after photos, end it, see the roster, record kilos, cancel.
+
 Leads can't create groups or change the group's name or code; that's the admin.
 
 ## 5. The group itself (e.g. Shiv Ganga Trust)
@@ -136,14 +140,15 @@ What the organisation gets without any extra login:
 - Hours are verified only when **both** organizer photos exist.
 - Kilos/bags can be edited only by the organizer and only within **48 h**.
 - Limits per volunteer per day: **10 spots**, **5 cleanups**. Areas ≤ **2 km²**, paths ≤ **20 km**.
-- Only the organizer sees the roster, takes the photos, records waste, or cancels.
+- Only the organizer, or a lead of the group the cleanup is under, sees the roster, takes the photos, records waste, or cancels.
+- Coins come only from verified minutes. Kilos don't earn coins, because the organizer types them in.
 - A spot with a cleanup on it can't be deleted. Reported content auto-hides.
 - Group membership, lead status and admin status are set server-side; a cleanup can only be organized under the organizer's own group.
 
 ## Not in this release
 
 - Google Play listing (APK direct download only for now); iOS build.
-- SocialCoins: verified hours → rewards at partner cafés (teased on the Me tab).
+- SocialCoins redemption at partner cafés (coins are earned and shown; there is no spending yet).
 - AI before/after verification and waste estimate.
 - Hotspot map (places that get dirty again) and city-wide impact on the home screen.
 - Push notifications (reminders are local to the phone).

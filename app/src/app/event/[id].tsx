@@ -31,8 +31,9 @@ const CHECKIN_EARLY_MS = 30 * 60 * 1000;
 
 export default function EventDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const uid = session?.user.id;
+  const leadOf = profile?.group_lead ? profile.group_id : null;
   const [event, setEvent] = useState<KonaEvent | null>(null);
   const [spot, setSpot] = useState<Spot | null>(null);
   const [me, setMe] = useState<Participation | null>(null);
@@ -53,11 +54,12 @@ export default function EventDetail() {
     ]);
     setSpot(sp as Spot);
     setMe(part as Participation | null);
-    if (ev.organizer_id === uid) {
+    // The organizer, or a lead of the group the cleanup is run under, runs the event.
+    if (ev.organizer_id === uid || (ev.group_id && ev.group_id === leadOf)) {
       const { data: r } = await supabase.rpc('event_roster', { p_event_id: id });
       setRoster((r as RosterRow[]) ?? []);
     }
-  }, [id, uid]);
+  }, [id, uid, leadOf]);
 
   useFocusEffect(
     useCallback(() => {
@@ -179,6 +181,7 @@ export default function EventDetail() {
   if (!event || !spot) return <ActivityIndicator style={{ marginTop: 48 }} color={colors.primary} />;
 
   const isOrganizer = event.organizer_id === uid;
+  const canRun = isOrganizer || (!!event.group_id && event.group_id === leadOf);
   const start = new Date(event.starts_at).getTime();
   const end = new Date(event.ends_at).getTime();
   const open = event.status === 'scheduled' || event.status === 'live';
@@ -303,14 +306,14 @@ export default function EventDetail() {
         )}
 
         {/* Before / after */}
-        {(event.before_photo_path || isOrganizer) && event.status !== 'cancelled' && (
+        {(event.before_photo_path || canRun) && event.status !== 'cancelled' && (
           <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
             <Text style={text.h2}>Before & after</Text>
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
               <ProofPhoto label="Before" path={event.before_photo_path} at={event.before_photo_at} />
               <ProofPhoto label="After" path={event.after_photo_path} at={event.after_photo_at} />
             </View>
-            {isOrganizer && open && (
+            {canRun && open && (
               <>
                 {!event.before_photo_path ? (
                   <Button
@@ -344,9 +347,9 @@ export default function EventDetail() {
                 <Stat value={String(roster.length || event.joined_count)} label="volunteers" />
               </View>
             ) : (
-              !isOrganizer && <Text style={text.muted}>The organizer hasn’t added the total yet.</Text>
+              !canRun && <Text style={text.muted}>The organizer hasn’t added the total yet.</Text>
             )}
-            {isOrganizer && now <= end + 48 * 3600 * 1000 && (
+            {canRun && now <= end + 48 * 3600 * 1000 && (
               <Card>
                 <Text style={text.h3}>{event.waste_kg != null || event.waste_bags != null ? 'Update the total' : 'How much did you collect?'}</Text>
                 <View style={{ flexDirection: 'row', gap: spacing.sm }}>
@@ -365,7 +368,7 @@ export default function EventDetail() {
         )}
 
         {/* Organizer roster */}
-        {isOrganizer && (
+        {canRun && (
           <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
             <Text style={text.h2}>Volunteers ({roster.length})</Text>
             {roster.map((r) => (

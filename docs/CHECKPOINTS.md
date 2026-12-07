@@ -66,3 +66,8 @@ Day numbers count from 24 Oct 2026 (day 1), the day the database was reset and t
 - `docs/RELEASE.md`: two-path release checklist (direct APK today; Play Console steps, data-safety answers, listing copy). Known Play blocker: reviewer sign-in needs a password account because login is OTP-only.
 - Dev-client testing on the Android phone over LAN (build c7f7133b); Mac IP moved to 192.168.1.2.
 - Release APK built (EAS preview a428640d, versionCode 1): https://expo.dev/artifacts/eas/6VE0oD1PMU0ZJVgVxEJ0E7DbrIqjG1j6VbPkOsLewtU.apk — manifest has in.kona.app + Maps key, bundle has the Supabase URL + groups code; verified on the emulator (icon, splash, sign-in, no crash). Linked from docs/index.html.
+
+## 2026-12-07 · Day 45 · SocialCoins v1, group leads run cleanups, UI direction
+- SocialCoins earned: 10 per verified hour (1 per 6 min), 15 coins = one chai. Normalised on the first Shiv Ganga cleanup (1.5 h, 15 volunteers, 300+ kg, a sponsored ₹20 chai each). Derived from verified minutes in `volunteer_hours.coins` and `group_summary.coins`; no ledger or redemption yet. Me tab shows balance + progress to next chai; group page shows the group total.
+- A lead of the group a cleanup is organized under can now run it (before/after photos, end, roster, kilos, cancel), not only the creator. Server rule `private.runs_event`; migration 20261207120000 applied to block-hero and tested in a rolled-back transaction.
+- UI redesign direction: 12 screens on a design canvas (not implemented yet). `docs/ACTORS.md` describes every actor and the 1.0 feature set.

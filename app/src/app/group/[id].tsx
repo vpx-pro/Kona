@@ -126,11 +126,14 @@ export default function GroupDetail() {
       {group.description && <Text style={text.body}>{group.description}</Text>}
 
       {summary && (
+        <>
         <View style={styles.row}>
           <Stat value={formatHours(summary.verified_minutes)} label="Verified hours" big />
           <Stat value={String(summary.cleanups)} label="Cleanups done" />
           <Stat value={`${Math.round(Number(summary.waste_kg))} kg`} label="Collected" />
         </View>
+        <Text style={text.muted}>🪙 {summary.coins ?? 0} SocialCoins earned together by members</Text>
+        </>
       )}
 
       {isMember || isAdmin ? (

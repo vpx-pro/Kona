@@ -39,6 +39,7 @@ export type GroupSummary = {
   cleanups: number;
   upcoming: number;
   verified_minutes: number;
+  coins: number;
   waste_kg: number;
 };
 
@@ -120,6 +121,8 @@ export type VolunteerHours = {
   verified_minutes: number;
   pending_minutes: number;
   team_kg: number;
+  /** SocialCoins: 1 per 6 verified minutes (10 an hour). */
+  coins: number;
 };
 
 /** GeoJSON [lng, lat] pairs → map coordinates. Drops the closing point of a polygon ring. */

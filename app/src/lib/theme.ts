@@ -32,6 +32,10 @@ export function formatSize(kind: 'perimeter' | 'path', size: number): string {
   return size >= 10000 ? `${(size / 10000).toFixed(1)} ha area` : `${Math.round(size)} m² area`;
 }
 
+/** SocialCoins v1: 10 coins per verified hour; 15 coins (1.5 h) ≈ one ₹20 chai. Mirrors the SQL view. */
+export const COINS_PER_HOUR = 10;
+export const CHAI_COINS = 15;
+
 export function formatHours(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
