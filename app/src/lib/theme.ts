@@ -24,7 +24,7 @@ export const MUMBAI = { latitude: 19.076, longitude: 72.8777 };
 
 // TODO before release: replace with the published pages.
 export const PRIVACY_URL = 'https://vpx-pro.github.io/Kona/privacy.html';
-export const TERMS_URL = 'https://kona.app/terms';
+export const TERMS_URL = 'https://vpx-pro.github.io/Kona/terms.html';
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=in.kona.app';
 
 export function formatSize(kind: 'perimeter' | 'path', size: number): string {
