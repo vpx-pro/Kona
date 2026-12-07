@@ -11,7 +11,7 @@ Two release paths. **A** can ship today. **B** needs the Play Console work below
 - [x] Delete-account flow in app (`delete_my_account`)
 - [x] Groups migration applied to block-hero; `events_view`/`groups_view` live
 - [x] `npx tsc --noEmit` and `npx expo lint` clean
-- [x] Commit, then `cd app && npx eas-cli build --profile preview --platform android` → build a428640d, 2026-12-05; rebuilt 1cfcc930 (versionCode 2, coins + group-lead controls), 2026-12-07
+- [x] Commit, then `cd app && npx eas-cli build --profile preview --platform android` → build a428640d, 2026-12-05; rebuilt 07e8a4eb (versionCode 3: coins, group-lead controls, Terms link), 2026-12-07; published to the `apk` branch → https://github.com/vpx-pro/Kona/raw/apk/kona.apk
 - [x] Emulator check 2026-12-05: installs, launcher icon + splash correct, sign-in screen renders, no fatal errors (signed-in flows need an OTP, so test those on a phone)
 - [x] Download link on `docs/index.html` updated (push pending)
 - [ ] Share the link with Shiv Ganga Trust + X post (#LeaveCleaner #HarKonaSaaf #BuildInPublic)
