@@ -20,7 +20,7 @@ Outputs next to the spec: `<name>-x.png` 1600×900 (X / LinkedIn), `<name>-ig.pn
 | Element | Rule |
 |---|---|
 | Background | Kona teal gradient `#17A397 → #0F766E → #0A5A53`, top-left to bottom-right |
-| Mark | Corner bracket + leaf + spark (from `docs/brand/icon.svg`), top-left, never recoloured |
+| Mark | K monogram: white upright bar + mint chevron, no spark (from `docs/brand/icon.svg`, chosen 13 Dec 2026), top-left, never recoloured |
 | Wordmark | "Kona", Helvetica Neue 800, white, always the same size relative to the mark |
 | Tagline | "Leave every corner cleaner. Spot it · Clean it · Prove it", mint `#CCFBF1`, under the wordmark. Keep verbatim. |
 | Day badge | Amber pill `#FBBF24`, ink text `#063F3A`, "DAY N", 900 weight, top-right. The hero of the header. Label under it (STATUS / LAUNCH / MILESTONE …) in mint, letter-spaced. |

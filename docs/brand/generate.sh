@@ -7,13 +7,12 @@ DEFS='<defs>
     <stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#A7F3D0"/>
   </linearGradient>
 </defs>'
-# Mark on a 1024 box: corner bracket, a leaf sprouting from its crook, an amber spark at the tip.
-mark() { # $1 leaf fill, $2 spark fill, $3 corner fill, $4 midrib colour
+# Mark on a 1024 box: a K monogram. White upright bar + mint chevron (a corner turned on its side). No spark.
+# Chosen 2026-12-13; replaces the corner bracket + leaf + spark mark of 2026-12-05.
+mark() { # $1 chevron stroke, $2 unused, $3 bar stroke, $4 unused
 cat <<M
-  <path d="M300 250 V760 H810" fill="none" stroke="$3" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M394 666 C 372 470, 560 292, 796 300 C 800 540, 620 688, 394 666 Z" fill="$1"/>
-  <path d="M420 640 C 520 520, 640 420, 760 336" fill="none" stroke="$4" stroke-width="22" stroke-linecap="round" opacity="0.95"/>
-  <path d="M838 190 l 16 46 l 46 16 l -46 16 l -16 46 l -16 -46 l -46 -16 l 46 -16 Z" fill="$2"/>
+  <path d="M318 262 V762" fill="none" stroke="$3" stroke-width="128" stroke-linecap="round"/>
+  <path d="M724 280 L492 512 L724 744" fill="none" stroke="$1" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>
 M
 }
 svg() { echo "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$1\" height=\"$1\" viewBox=\"0 0 $1 $1\">$DEFS$2</svg>"; }

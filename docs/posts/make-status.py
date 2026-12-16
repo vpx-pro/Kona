@@ -18,10 +18,8 @@ C = dict(teal1="#17A397", teal2="#0F766E", teal3="#0A5A53", white="#FFFFFF", min
          ink="#063F3A", leaf1="#5EEAD4", leaf2="#A7F3D0")
 
 MARK = (
-  '<path d="M300 250 V760 H810" fill="none" stroke="#FFFFFF" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>'
-  '<path d="M394 666 C 372 470, 560 292, 796 300 C 800 540, 620 688, 394 666 Z" fill="url(#leaf)"/>'
-  '<path d="M420 640 C 520 520, 640 420, 760 336" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>'
-  '<path d="M838 190 l 16 46 l 46 16 l -46 16 l -16 46 l -16 -46 l -46 -16 l 46 -16 Z" fill="#FBBF24"/>')
+  '<path d="M318 262 V762" fill="none" stroke="#FFFFFF" stroke-width="128" stroke-linecap="round"/>'
+  '<path d="M724 280 L492 512 L724 744" fill="none" stroke="url(#leaf)" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>')
 
 def text(x, y, s, size, weight, fill, anchor="start", extra=""):
     return (f'<text x="{x}" y="{y}" font-family="{FONT}" font-size="{size}" font-weight="{weight}" '
