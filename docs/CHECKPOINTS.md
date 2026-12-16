@@ -76,3 +76,9 @@ Day numbers count from 24 Oct 2026 (day 1), the day the database was reset and t
 - Site live: repo made public and GitHub Pages enabled from main `/docs` (https://vpx-pro.github.io/Kona/ — home, terms, privacy, join). History scanned first: no secrets; `backup/` holds placeholder data only.
 - Terms of Use page added (`docs/terms.html`, plain-language, not lawyer-reviewed); the app's Terms link no longer points at kona.app.
 - Release APK versionCode 3 (EAS preview 07e8a4eb) with the fixed link, checked on the emulator (installs, sign-in screen, no crash). Permanent download: https://github.com/vpx-pro/Kona/raw/apk/kona.apk — the orphan `apk` branch holds only `kona.apk`; force-replace it on each release (EAS artifact links expire after 14 days).
+
+## 2026-12-16 · Day 54 · New website, password sign-in for Play review
+- Landing page rebuilt in the Kona theme with the K logo and live on GitHub Pages (commit 7c32cc9).
+- Sign-in screen: "Sign in with password" link under the emailed-code button, for accounts given a password in Supabase (the Google Play review account). It never creates an account; everyone else keeps the emailed code.
+- Review account created in Supabase as a confirmed user; its credentials stay out of this repo and go into Play Console → App access.
+- Test APK versionCode 4 (EAS preview f0688510) with the password sign-in and the new K logo; the review account signed in on 16 Dec. The public download is still versionCode 3.

@@ -12,6 +12,8 @@ export default function SignIn() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
+  const [usePassword, setUsePassword] = useState(false);
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [google, setGoogle] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -49,6 +51,15 @@ export default function SignIn() {
     const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' });
     setBusy(false);
     if (error) Alert.alert('That code didn’t work', errorMessage(error));
+    // On success the auth listener swaps the screen.
+  }
+
+  // For accounts given a password in Supabase (the Google Play review account). Never creates an account.
+  async function passwordSignIn() {
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    setBusy(false);
+    if (error) Alert.alert('Could not sign in', errorMessage(error));
     // On success the auth listener swaps the screen.
   }
 
@@ -91,13 +102,37 @@ export default function SignIn() {
             />
             {!sent ? (
               <>
-                <Button title="Send sign-in code" onPress={sendCode} loading={busy} disabled={!validEmail} />
+                {usePassword ? (
+                  <>
+                    <Field
+                      label="Password"
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="current-password"
+                    />
+                    <Button title="Sign in" onPress={passwordSignIn} loading={busy} disabled={!validEmail || !password} />
+                  </>
+                ) : (
+                  <Button title="Send sign-in code" onPress={sendCode} loading={busy} disabled={!validEmail} />
+                )}
                 <Text style={styles.legal}>
                   By continuing you agree to Kona’s{' '}
                   <Text style={styles.link} onPress={() => Linking.openURL(TERMS_URL)}>Terms</Text> and{' '}
                   <Text style={styles.link} onPress={() => Linking.openURL(PRIVACY_URL)}>Privacy Policy</Text>. Cleanups happen
                   outdoors — take care near water, traffic and sharp waste.
                 </Text>
+                <Button
+                  title={usePassword ? 'Use an emailed code instead' : 'Sign in with password'}
+                  variant="ghost"
+                  disabled={busy}
+                  onPress={() => {
+                    setUsePassword(!usePassword);
+                    setPassword('');
+                  }}
+                />
               </>
             ) : (
               <>

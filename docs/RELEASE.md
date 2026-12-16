@@ -23,7 +23,8 @@ Install steps for volunteers: open the link on the phone → Download → tap th
 Account DarpnPro is verified (2026-12-01) and predates Nov 2023, so the 12-tester / 14-day closed-test rule does **not** apply. Dormant-account deadline: publish by **2027-01-17**.
 
 ### Before uploading
-- [ ] **Reviewer sign-in.** Kona only has email-OTP login; Google reviewers can't receive the code. Add a password sign-in for one review account (Supabase email+password on `review@…`, hidden "Sign in with password" path) and put the credentials in Play Console → App content → App access.
+- [x] **Reviewer sign-in.** "Sign in with password" is on the sign-in screen and the review account exists in Supabase (built and signed in 16 Dec 2026).
+- [ ] Enter the review account's credentials in Play Console → App content → App access (never in this repo)
 - [ ] Phone screenshots: at least 2, ideally 4–8, 1080×1920 or 1080×2400 (capture from the emulator: Map, Spot, Cleanup, Group page, Me)
 - [ ] 512×512 icon: `sips -z 512 512 docs/brand/icon-1024.png --out icon-512.png`
 - [ ] Feature graphic 1024×500: `docs/brand/feature-graphic.png`
