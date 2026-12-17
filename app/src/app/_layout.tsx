@@ -7,6 +7,7 @@ import { Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui';
+import { AreaProvider } from '@/lib/area';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { setupReminders, syncReminders } from '@/lib/reminders';
 import { colors } from '@/lib/theme';
@@ -15,7 +16,7 @@ SplashScreen.preventAutoHideAsync();
 setupReminders();
 
 function RootStack() {
-  const { session, profile, loading } = useAuth();
+  const { session, profile, loading, profileFailed, refreshProfile } = useAuth();
 
   const uid = session?.user.id;
   const onboardedNow = !!profile?.onboarded;
@@ -37,6 +38,16 @@ function RootStack() {
 
   if (loading) return null;
 
+  if (session && !profile && profileFailed) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', gap: 16, padding: 24, backgroundColor: colors.bg }}>
+        <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text }}>No internet right now</Text>
+        <Text style={{ fontSize: 15, color: colors.muted }}>You’re still signed in. Kona will open once you’re connected.</Text>
+        <Button title="Try again" icon="refresh" onPress={refreshProfile} />
+      </View>
+    );
+  }
+
   const signedIn = !!session;
   const onboarded = !!profile?.onboarded;
 
@@ -57,7 +68,8 @@ function RootStack() {
       </Stack.Protected>
       <Stack.Protected guard={signedIn && onboarded}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="spot/new" options={{ title: 'Spot an area' }} />
+        <Stack.Screen name="spot/new" options={{ headerShown: false }} />
+        <Stack.Screen name="spot/spotted" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="spot/[id]" options={{ title: 'Spot' }} />
         <Stack.Screen name="event/new" options={{ title: 'Organize a cleanup' }} />
         <Stack.Screen name="event/[id]" options={{ title: 'Cleanup' }} />
@@ -87,7 +99,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <StatusBar style="dark" />
-        <RootStack />
+        <AreaProvider>
+          <RootStack />
+        </AreaProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

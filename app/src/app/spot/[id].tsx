@@ -13,9 +13,10 @@ import { useAuth } from '@/lib/auth';
 import { getRoughPosition } from '@/lib/location';
 import { addSpotPhoto, deletePhotoFolder, pickPhoto, usePhotoUrl } from '@/lib/photos';
 import { reportContent } from '@/lib/report';
+import { spotMessage } from '@/lib/share';
 import { errorMessage, supabase } from '@/lib/supabase';
 import { MAP_PROVIDER } from '@/lib/maps';
-import { colors, formatSize, PLAY_STORE_URL, radius, spacing } from '@/lib/theme';
+import { colors, formatSize, radius, spacing, WASTE_LABEL } from '@/lib/theme';
 import { spotCoordinates, type KonaEvent, type Spot } from '@/lib/types';
 
 export default function SpotDetail() {
@@ -57,13 +58,7 @@ export default function SpotDetail() {
   const open = events.filter((e) => e.status === 'scheduled' || e.status === 'live');
   const mine = spot.created_by === session?.user.id;
 
-  const share = () =>
-    Share.share({
-      message:
-        `This spot needs cleaning 🚯\n\n${spot.title}, ${spot.city}` +
-        (spot.description ? `\n“${spot.description}”` : '') +
-        `\n📍 https://maps.google.com/?q=${spot.lat},${spot.lng}\n\nJoin Kona to help clean it: ${PLAY_STORE_URL}\n#LeaveCleaner #HarKonaSaaf`,
-    });
+  const share = () => Share.share({ message: spotMessage(spot) });
 
   async function addPhoto(source: 'camera' | 'library') {
     try {
@@ -131,6 +126,7 @@ export default function SpotDetail() {
         <Text style={text.h1}>{spot.title}</Text>
         <Row icon="location-outline" text={`${spot.city} · ${formatSize(spot.kind, spot.size_m)}`} />
         <Row icon="eye-outline" text={`Spotted by ${spot.created_by_name ?? 'a Kona member'} on ${new Date(spot.created_at).toLocaleDateString('en-IN')}`} />
+        {spot.waste_type && spot.waste_type !== 'other' ? <Row icon="trash-outline" text={`Mostly ${WASTE_LABEL[spot.waste_type].toLowerCase()}`} /> : null}
         {spot.description ? <Text style={text.body}>{spot.description}</Text> : null}
 
         {photos.length > 0 && (

@@ -21,6 +21,12 @@ export async function pickPhoto(source: 'camera' | 'library'): Promise<string | 
   return result.assets[0].uri;
 }
 
+/** A camera photo Android held on to because it restarted the app while the camera was open. */
+export async function pendingPhoto(): Promise<string | null> {
+  const r = await ImagePicker.getPendingResultAsync().catch(() => null);
+  return r && 'canceled' in r && !r.canceled ? (r.assets?.[0]?.uri ?? null) : null;
+}
+
 const MAX_SIDE = 1280;
 
 /** Shrinks so the longest side is ≤1280px, saves as JPEG and uploads to <uid>/<folder>/. Returns the storage path. */

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Share } from 'react-native';
 
 import { supabase } from './supabase';
-import { PLAY_STORE_URL } from './theme';
+import { GET_KONA_URL } from './theme';
 import type { Group, GroupRow } from './types';
 
 const PENDING_KEY = 'kona.pendingGroupCode';
@@ -81,7 +81,7 @@ export function inviteMessage(group: Pick<GroupRow, 'name' | 'city' | 'join_code
   return (
     `Join ${group.name} on Kona 🌊\n\n` +
     `We track our ${group.city} cleanups and every volunteer's hours in the Kona app.\n\n` +
-    `1. Install Kona: ${PLAY_STORE_URL}\n` +
+    `1. Install Kona: ${GET_KONA_URL}\n` +
     `2. Sign in and enter the group code ${group.join_code} on your profile\n\n` +
     `Or tap: ${JOIN_PAGE_URL}?code=${group.join_code}\n\n#LeaveCleaner #HarKonaSaaf`
   );

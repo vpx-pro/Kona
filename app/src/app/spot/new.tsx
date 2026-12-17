@@ -1,208 +1,175 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import * as Location from 'expo-location';
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import MapView, { Marker, Polygon, Polyline } from 'react-native-maps';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import MapView, { Polygon, Polyline } from 'react-native-maps';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AreaEditor, minPoints, squareAround, type Drawn } from '@/components/AreaEditor';
 import { Button, Field, text } from '@/components/ui';
-import { useAuth } from '@/lib/auth';
-import { ensureLocationPermission, getFix, getRoughPosition } from '@/lib/location';
-import { addSpotPhoto, pickPhoto } from '@/lib/photos';
-import { cityAt, resolvePlace } from '@/lib/places';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { RISHIKESH, useArea } from '@/lib/area';
+import { getFix } from '@/lib/location';
 import { MAP_PROVIDER } from '@/lib/maps';
-import { colors, MUMBAI, radius, spacing } from '@/lib/theme';
-import { toGeoJsonCoords, type LatLng, type SpotKind } from '@/lib/types';
+import { addSpotPhoto, pendingPhoto, pickPhoto } from '@/lib/photos';
+import { describe } from '@/lib/places';
+import { errorMessage, supabase } from '@/lib/supabase';
+import { colors, radius, spacing, WASTE_LABEL } from '@/lib/theme';
+import { toGeoJsonCoords, type LatLng, type WasteType } from '@/lib/types';
 
 const MAX_PHOTOS = 5;
-const AROUND_ME_HALF_SIDE_M = 25; // "Area around me" draws a ~50 m × 50 m square
+const WEAK_GPS_M = 60;
 
-/** Square of corners around a point, `half` metres from the centre on each side. */
-function squareAround(c: LatLng, half: number): LatLng[] {
-  const dLat = half / 111_320;
-  const dLng = half / (111_320 * Math.cos((c.latitude * Math.PI) / 180));
-  return [
-    { latitude: c.latitude + dLat, longitude: c.longitude - dLng },
-    { latitude: c.latitude + dLat, longitude: c.longitude + dLng },
-    { latitude: c.latitude - dLat, longitude: c.longitude + dLng },
-    { latitude: c.latitude - dLat, longitude: c.longitude - dLng },
-  ];
-}
+type Photo = { uri: string; fromCamera: boolean };
 
+const middle = (points: LatLng[]): LatLng => ({
+  latitude: points.reduce((a, p) => a + p.latitude, 0) / points.length,
+  longitude: points.reduce((a, p) => a + p.longitude, 0) / points.length,
+});
+
+/** Photo first: the phone's position fills in the place, so spotting takes a few taps. */
 export default function NewSpot() {
-  const { profile } = useAuth();
-  const mapRef = useRef<MapView>(null);
-  const [kind, setKind] = useState<SpotKind>('perimeter');
-  const [points, setPoints] = useState<LatLng[]>([]);
-  const [recording, setRecording] = useState(false);
-  const watchRef = useRef<Location.LocationSubscription | null>(null);
+  const { camera, map } = useLocalSearchParams<{ camera?: string; map?: string }>();
+  const { area } = useArea();
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [drawn, setDrawn] = useState<Drawn>({ kind: 'perimeter', points: [] });
+  const [editing, setEditing] = useState(map === '1');
   const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [city, setCity] = useState(profile?.city ?? '');
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [city, setCity] = useState('');
+  // Once someone types a name, a late answer from the phone must not replace it.
+  const typed = useRef({ title: false, city: false });
+  const [waste, setWaste] = useState<WasteType | null>(null);
+  const [note, setNote] = useState('');
+  const [locating, setLocating] = useState(false);
+  const [accuracy, setAccuracy] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
-  const [locating, setLocating] = useState(false);
-  // Remote spotting: a place name, "lat, lng" or a Google Maps link drops a pin to draw around.
-  const [query, setQuery] = useState('');
-  const [searching, setSearching] = useState(false);
-  const [pin, setPin] = useState<LatLng | null>(null);
+  const here = useRef<{ lat: number; lng: number } | null>(null);
 
-  useEffect(() => {
-    getRoughPosition()
-      .then((pos) => {
-        if (!pos) return;
-        mapRef.current?.animateToRegion({ latitude: pos.lat, longitude: pos.lng, latitudeDelta: 0.004, longitudeDelta: 0.004 }, 0);
-        // Prefill the city from where the user is standing.
-        Location.reverseGeocodeAsync({ latitude: pos.lat, longitude: pos.lng })
-          .then(([place]) => {
-            const found = place?.city ?? place?.subregion ?? place?.region;
-            if (found) setCity((cur) => cur || found);
-          })
-          .catch(() => {});
-      })
-      .catch(() => {});
-    return () => watchRef.current?.remove();
+  const nameIt = useCallback(async (p: LatLng) => {
+    const found = await describe(p);
+    if (found.landmark && !typed.current.title) setTitle(`Near ${found.landmark}`.slice(0, 80));
+    if (!typed.current.city) setCity(found.city?.slice(0, 60) ?? '');
   }, []);
 
-  const minPoints = kind === 'perimeter' ? 3 : 2;
-  const canSubmit = points.length >= minPoints && title.trim().length >= 3 && city.trim().length >= 2 && photos.length > 0 && !recording;
-
-  function switchKind(k: SpotKind) {
-    if (k === kind) return;
-    stopRecording();
-    setKind(k);
-    setPoints([]);
-  }
-
-  async function startRecording() {
-    if (!(await ensureLocationPermission())) return Alert.alert('Location needed', 'Allow location to record a path.');
-    setPoints([]);
-    setRecording(true);
-    watchRef.current = await Location.watchPositionAsync(
-      { accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 5, timeInterval: 2000 },
-      (loc) => {
-        if (loc.coords.accuracy != null && loc.coords.accuracy > 30) return; // skip noisy fixes
-        const p = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
-        setPoints((cur) => [...cur, p]);
-        mapRef.current?.animateCamera({ center: p }, { duration: 300 });
-      },
-    );
-  }
-
-  function stopRecording() {
-    watchRef.current?.remove();
-    watchRef.current = null;
-    setRecording(false);
-  }
-
-  async function currentPoint(): Promise<LatLng | null> {
+  const locate = useCallback(async () => {
     setLocating(true);
     try {
       const fix = await getFix();
+      here.current = { lat: fix.lat, lng: fix.lng };
       const p = { latitude: fix.lat, longitude: fix.lng };
-      mapRef.current?.animateToRegion({ ...p, latitudeDelta: 0.003, longitudeDelta: 0.003 });
-      return p;
-    } catch (e) {
-      Alert.alert('Location', errorMessage(e));
-      return null;
+      setAccuracy(fix.accuracy);
+      setDrawn((cur) => (cur.points.length ? cur : { kind: 'perimeter', points: squareAround(p) }));
+      await nameIt(p);
+    } catch {
+      // No permission or no signal: the form offers the map instead.
     } finally {
       setLocating(false);
     }
-  }
+  }, [nameIt]);
 
-  async function addMyLocation() {
-    const p = await currentPoint();
-    if (p) setPoints((cur) => [...cur, p]);
-  }
+  const keep = useCallback(
+    (photo: Photo) => {
+      setPhotos((cur) => [...cur, photo].slice(0, MAX_PHOTOS));
+      if (!here.current) locate();
+    },
+    [locate],
+  );
 
-  async function areaAroundMe() {
-    const p = await currentPoint();
-    if (p) setPoints(squareAround(p, AROUND_ME_HALF_SIDE_M));
-  }
-
-  async function findPlace() {
-    const q = query.trim();
-    if (!q) return;
-    setSearching(true);
-    try {
-      const place = await resolvePlace(q);
-      if (!place) {
-        Alert.alert('Not found', 'Try a place name with the city, a Google Maps link, or coordinates like "17.3850, 78.4867".');
-        return;
+  const addPhoto = useCallback(
+    async (source: 'camera' | 'library') => {
+      try {
+        const uri = await pickPhoto(source);
+        if (uri) keep({ uri, fromCamera: source === 'camera' });
+      } catch (e) {
+        Alert.alert('Photo', errorMessage(e));
       }
-      const p = { latitude: place.latitude, longitude: place.longitude };
-      setPin(p);
-      mapRef.current?.animateToRegion({ ...p, latitudeDelta: 0.004, longitudeDelta: 0.004 }, 400);
-      const found = await cityAt(p);
-      if (found) setCity(found);
-    } catch (e) {
-      Alert.alert('Search', errorMessage(e));
-    } finally {
-      setSearching(false);
-    }
-  }
+    },
+    [keep],
+  );
 
-  function areaAroundPin() {
-    if (pin) setPoints(squareAround(pin, AROUND_ME_HALF_SIDE_M));
-  }
+  // Opening from the Spot button goes straight to the camera.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
+    (async () => {
+      // Android can restart the app while the camera is open; pick that photo up instead of losing it.
+      const saved = await pendingPhoto();
+      if (saved) keep({ uri: saved, fromCamera: true });
+      else if (camera === '1') await addPhoto('camera');
+    })();
+  }, [camera, addPhoto, keep]);
 
-  async function addPhoto(source: 'camera' | 'library') {
-    try {
-      const uri = await pickPhoto(source);
-      if (uri) setPhotos((cur) => [...cur, uri].slice(0, MAX_PHOTOS));
-    } catch (e) {
-      Alert.alert('Photo', errorMessage(e));
-    }
-  }
+  const leave = useCallback(() => {
+    if (busy) return;
+    if (!photos.length) return router.back();
+    Alert.alert('Leave without saving?', 'Your photo won’t be added to the map.', [
+      { text: 'Keep going', style: 'cancel' },
+      { text: 'Leave', style: 'destructive', onPress: () => router.back() },
+    ]);
+  }, [busy, photos.length]);
+
+  const closeEditor = useCallback(() => {
+    if (map === '1' && !drawn.points.length && !photos.length) router.back();
+    else setEditing(false);
+  }, [map, drawn.points.length, photos.length]);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (editing) closeEditor();
+      else leave();
+      return true;
+    });
+    return () => sub.remove();
+  }, [editing, closeEditor, leave]);
 
   /** Warns when an existing spot is within ~100 m, so people join it instead of duplicating. */
   async function confirmNotDuplicate(): Promise<boolean> {
-    const c = {
-      lat: points.reduce((a, p) => a + p.latitude, 0) / points.length,
-      lng: points.reduce((a, p) => a + p.longitude, 0) / points.length,
-    };
-    const { data } = await supabase.rpc('spots_nearby', { p_lat: c.lat, p_lng: c.lng, p_radius_km: 0.1 });
+    const c = middle(drawn.points);
+    const { data } = await supabase.rpc('spots_nearby', { p_lat: c.latitude, p_lng: c.longitude, p_radius_km: 0.1 });
     const near = (data as { id: string; title: string }[] | null)?.[0];
     if (!near) return true;
     return new Promise((resolve) =>
-      Alert.alert('Already spotted?', `“${near.title}” is right here. You can open it and organize a cleanup there instead.`, [
-        { text: 'Open it', onPress: () => { resolve(false); router.replace(`/spot/${near.id}`); } },
-        { text: 'Register mine anyway', onPress: () => resolve(true) },
-      ]),
+      Alert.alert(
+        'Already spotted?',
+        `“${near.title}” is right here. You can open it and organize a cleanup there instead.`,
+        [
+          { text: 'Open it', onPress: () => { resolve(false); router.replace(`/spot/${near.id}`); } },
+          { text: 'Add mine anyway', onPress: () => resolve(true) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) },
+      ),
     );
   }
 
   async function submit() {
-    if (!(await confirmNotDuplicate())) return;
     setBusy(true);
     try {
+      if (!(await confirmNotDuplicate())) return;
       setStatus('Saving spot…');
-      const { data: spotId, error } = await supabase.rpc('create_spot', {
+      const { data: id, error } = await supabase.rpc('create_spot', {
         p_title: title.trim(),
-        p_description: description.trim(),
+        p_description: note.trim(),
         p_city: city.trim(),
-        p_kind: kind,
-        p_coords: toGeoJsonCoords(points),
+        p_kind: drawn.kind,
+        p_coords: toGeoJsonCoords(drawn.points),
       });
       if (error) throw error;
 
-      // The spot is saved now; a failed photo shouldn't lose it or tempt a duplicate.
-      const here = await getRoughPosition().catch(() => null);
+      // The spot is saved now; nothing after this should lose it or tempt a duplicate.
+      if (waste) await supabase.rpc('set_spot_waste_type', { p_spot_id: id, p_waste_type: waste });
       let failed = 0;
       for (let i = 0; i < photos.length; i++) {
         setStatus(`Uploading photo ${i + 1} of ${photos.length}…`);
-        await addSpotPhoto(spotId, photos[i], here).catch(() => failed++);
+        // A gallery photo may be from somewhere else, so it isn't stamped with this position.
+        await addSpotPhoto(id, photos[i].uri, photos[i].fromCamera ? here.current : null).catch(() => failed++);
       }
-      router.replace(`/spot/${spotId}`);
-      if (failed) {
-        Alert.alert(
-          'Spot saved ✅',
-          `${failed} photo${failed > 1 ? 's' : ''} didn’t upload (weak network?). Tap “Add photo” on the spot to try again.`,
-        );
-      }
+      const c = middle(drawn.points);
+      router.replace({
+        pathname: '/spot/spotted',
+        params: { id, title: title.trim(), city: city.trim(), lat: String(c.latitude), lng: String(c.longitude), failed: String(failed) },
+      });
     } catch (e) {
       Alert.alert('Could not save spot', errorMessage(e));
     } finally {
@@ -211,210 +178,208 @@ export default function NewSpot() {
     }
   }
 
-  return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingBottom: spacing.xxl }} keyboardShouldPersistTaps="handled">
-      <View style={styles.kindRow}>
-        <KindButton icon="shapes-outline" label="Area" sub="Tap the corners" active={kind === 'perimeter'} onPress={() => switchKind('perimeter')} />
-        <KindButton icon="walk-outline" label="Path" sub="Walk or tap a route" active={kind === 'path'} onPress={() => switchKind('path')} />
-      </View>
+  const placed = drawn.points.length >= minPoints(drawn.kind);
+  const named = title.trim().length >= 3 && city.trim().length >= 2;
+  const fromGallery = photos.some((p) => !p.fromCamera);
 
-      <View style={styles.mapWrap}>
-        <MapView
-          ref={mapRef}
-          provider={MAP_PROVIDER}
-          style={StyleSheet.absoluteFill}
-          initialRegion={{ ...MUMBAI, latitudeDelta: 0.05, longitudeDelta: 0.05 }}
-          showsUserLocation
-          mapType="hybrid"
-          onPress={(e) => {
-            // Read the coordinate now — the event object is recycled before the state updater runs.
-            const c = e.nativeEvent?.coordinate;
-            if (!recording && c) setPoints((cur) => [...cur, c]);
-          }}
-        >
-          {kind === 'perimeter' && points.length >= 3 && (
-            <Polygon coordinates={points} strokeColor={colors.accent} fillColor={colors.accent + '44'} strokeWidth={2} />
-          )}
-          {(kind === 'path' || points.length < 3) && points.length >= 2 && (
-            <Polyline coordinates={points} strokeColor={colors.accent} strokeWidth={4} />
-          )}
-          {pin && !recording && (
-            <Marker coordinate={pin} anchor={{ x: 0.5, y: 0.5 }} draggable onDragEnd={(e) => setPin(e.nativeEvent.coordinate)}>
-              <View style={styles.pin}>
-                <Ionicons name="location" size={18} color="#fff" />
-              </View>
-            </Marker>
-          )}
-          {!recording &&
-            points.map((p, i) => (
-              <Marker
-                key={i}
-                coordinate={p}
-                anchor={{ x: 0.5, y: 0.5 }}
-                draggable
-                onDragEnd={(e) => {
-                  const c = e.nativeEvent.coordinate;
-                  setPoints((cur) => cur.map((x, j) => (j === i ? c : x)));
-                }}
-              >
-                <View style={styles.vertex} />
-              </Marker>
-            ))}
-        </MapView>
-        <View style={styles.search}>
-          <Ionicons name="search" size={18} color={colors.muted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={findPlace}
-            placeholder="Search a place or paste a Maps link"
-            placeholderTextColor={colors.muted}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
-            style={styles.searchInput}
-          />
-          {searching ? (
-            <ActivityIndicator color={colors.primary} />
-          ) : query ? (
-            <Pressable hitSlop={8} onPress={() => { setQuery(''); setPin(null); }}>
-              <Ionicons name="close-circle" size={20} color={colors.muted} />
-            </Pressable>
-          ) : null}
+  if (editing) {
+    return (
+      <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={styles.bar}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={closeEditor} hitSlop={10}>
+            <Ionicons name="arrow-back" size={24} color={colors.primary} />
+          </Pressable>
+          <Text style={text.h2}>Mark the place</Text>
         </View>
-        <View style={styles.mapHint} pointerEvents="none">
-          <Text style={styles.mapHintText}>
-            {recording
-              ? `Recording… ${points.length} points`
-              : kind === 'perimeter'
-                ? points.length < 3
-                  ? pin
-                    ? `Tap the corners around the pin · ${points.length}/3`
-                    : `Tap the corners of the area · ${points.length}/3`
-                  : 'Drag a corner to adjust'
-                : points.length < 2
-                  ? 'Tap along the path, or record your walk'
-                  : `${points.length} points`}
+        <AreaEditor
+          start={drawn}
+          centre={placed ? middle(drawn.points) : (area ?? RISHIKESH)}
+          onDone={(d) => {
+            setDrawn(d);
+            setAccuracy(null);
+            setEditing(false);
+            nameIt(middle(d.points));
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (!photos.length) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={styles.bar}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={leave} hitSlop={10}>
+            <Ionicons name="close" size={26} color={colors.text} />
+          </Pressable>
+        </View>
+        <View style={styles.start}>
+          <Ionicons name="camera-outline" size={64} color={colors.primary} />
+          <Text style={[text.h1, { textAlign: 'center' }]}>Show what needs cleaning</Text>
+          <Text style={[text.muted, { textAlign: 'center', fontSize: 16, lineHeight: 23 }]}>
+            {placed ? 'The place is marked. Now add a photo of the mess.' : 'One clear photo is enough. Kona marks the place for you.'}
           </Text>
         </View>
-      </View>
-
-      <View style={styles.mapTools}>
-        {kind === 'perimeter' && points.length === 0 ? (
-          pin ? (
-            <Button title="Area around pin" icon="scan-outline" onPress={areaAroundPin} style={{ flex: 1 }} />
-          ) : (
-            <Button title="Area around me" icon="scan-outline" onPress={areaAroundMe} loading={locating} style={{ flex: 1 }} />
-          )
-        ) : kind === 'path' ? (
-          <Button
-            title={recording ? 'Stop recording' : 'Record my walk'}
-            icon={recording ? 'stop-circle' : 'radio-button-on'}
-            variant={recording ? 'danger' : 'primary'}
-            onPress={recording ? stopRecording : startRecording}
-            style={{ flex: 1 }}
-          />
-        ) : null}
-        <Button
-          title="My location"
-          icon="locate"
-          variant={kind === 'perimeter' && points.length > 0 ? 'primary' : 'secondary'}
-          onPress={addMyLocation}
-          loading={locating}
-          disabled={recording}
-          style={{ flex: 1 }}
-        />
-      </View>
-      {points.length > 0 && !recording && (
-        <View style={styles.editRow}>
-          <Text style={styles.editCount}>{points.length} {points.length === 1 ? 'point' : 'points'}</Text>
-          <Pressable hitSlop={8} onPress={() => setPoints((p) => p.slice(0, -1))} style={styles.editBtn}>
-            <Ionicons name="arrow-undo" size={16} color={colors.primary} />
-            <Text style={styles.editText}>Undo</Text>
-          </Pressable>
-          <Pressable hitSlop={8} onPress={() => setPoints([])} style={styles.editBtn}>
-            <Ionicons name="trash-outline" size={16} color={colors.danger} />
-            <Text style={[styles.editText, { color: colors.danger }]}>Clear</Text>
-          </Pressable>
+        <View style={{ padding: spacing.lg, gap: spacing.sm }}>
+          <Button title="Take a photo" icon="camera-outline" onPress={() => addPhoto('camera')} />
+          <Button title="Choose from gallery" icon="images-outline" variant="secondary" onPress={() => addPhoto('library')} />
         </View>
-      )}
+      </SafeAreaView>
+    );
+  }
 
-      <View style={{ padding: spacing.lg, gap: spacing.lg }}>
-        <Field label="Name this spot" value={title} onChangeText={setTitle} placeholder="e.g. Juhu Koliwada shore" maxLength={80} />
-        <Field label="City" value={city} onChangeText={setCity} placeholder="Mumbai" maxLength={60} />
-        <Field
-          label="What does it look like now?"
-          value={description}
-          onChangeText={setDescription}
-          placeholder="Plastic bottles along the tide line, thermocol near the jetty…"
-          multiline
-          maxLength={1000}
-        />
-
-        <View style={{ gap: spacing.sm }}>
-          <Text style={text.h3}>Photos ({photos.length}/{MAX_PHOTOS})</Text>
-          <Text style={text.muted}>Add at least one photo showing the current state.</Text>
-          <ScrollView horizontal contentContainerStyle={{ gap: spacing.sm }}>
-            {photos.map((uri, i) => (
-              <Pressable key={uri} onLongPress={() => setPhotos((cur) => cur.filter((_, j) => j !== i))}>
-                <Image source={uri} style={styles.thumb} contentFit="cover" />
-              </Pressable>
-            ))}
-            {photos.length < MAX_PHOTOS && (
-              <>
-                <Pressable style={[styles.thumb, styles.addThumb]} onPress={() => addPhoto('camera')}>
-                  <Ionicons name="camera" size={26} color={colors.primary} />
-                  <Text style={styles.addText}>Camera</Text>
-                </Pressable>
-                <Pressable style={[styles.thumb, styles.addThumb]} onPress={() => addPhoto('library')}>
-                  <Ionicons name="images" size={26} color={colors.primary} />
-                  <Text style={styles.addText}>Gallery</Text>
-                </Pressable>
-              </>
-            )}
-          </ScrollView>
-          {photos.length > 0 && <Text style={styles.small}>Long-press a photo to remove it.</Text>}
-        </View>
-
-        {status ? <Text style={text.muted}>{status}</Text> : null}
-        <Button title="Register spot" icon="flag" onPress={submit} loading={busy} disabled={!canSubmit} />
-      </View>
-    </ScrollView>
-  );
-}
-
-function KindButton({ icon, label, sub, active, onPress }: { icon: 'shapes-outline' | 'walk-outline'; label: string; sub: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.kind, active && styles.kindActive]}>
-      <Ionicons name={icon} size={22} color={active ? '#fff' : colors.primary} />
-      <View>
-        <Text style={[styles.kindLabel, active && { color: '#fff' }]}>{label}</Text>
-        <Text style={[styles.kindSub, active && { color: '#ffffffcc' }]}>{sub}</Text>
-      </View>
-    </Pressable>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.card }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: spacing.lg }} keyboardShouldPersistTaps="handled">
+        <View>
+          <Image source={photos[0].uri} style={styles.hero} contentFit="cover" accessibilityLabel="Your photo" />
+          <SafeAreaView edges={['top']} style={styles.heroTop}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={leave} style={styles.round}>
+              <Ionicons name="close" size={24} color={colors.text} />
+            </Pressable>
+          </SafeAreaView>
+          {photos.length < MAX_PHOTOS && (
+            <Pressable accessibilityRole="button" onPress={() => addPhoto('camera')} style={styles.more}>
+              <Ionicons name="camera-outline" size={18} color={colors.text} />
+              <Text style={styles.moreText}>Add another</Text>
+            </Pressable>
+          )}
+        </View>
+
+        <View style={styles.form}>
+          {photos.length > 1 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+              {photos.map((p, i) => (
+                <View key={p.uri}>
+                  <Image source={p.uri} style={styles.thumb} contentFit="cover" />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove photo ${i + 1}`}
+                    hitSlop={8}
+                    onPress={() => setPhotos((cur) => cur.filter((_, j) => j !== i))}
+                    style={styles.remove}
+                  >
+                    <Ionicons name="close" size={14} color="#fff" />
+                  </Pressable>
+                </View>
+              ))}
+            </ScrollView>
+          )}
+
+          {placed ? (
+            <View style={styles.place}>
+              <View style={styles.map} pointerEvents="none">
+                <MapView
+                  key={`${drawn.kind}-${drawn.points.length}-${drawn.points[0].latitude}`}
+                  provider={MAP_PROVIDER}
+                  liteMode
+                  mapType="hybrid"
+                  style={StyleSheet.absoluteFill}
+                  toolbarEnabled={false}
+                  initialRegion={{ ...middle(drawn.points), latitudeDelta: 0.002, longitudeDelta: 0.002 }}
+                >
+                  {drawn.kind === 'perimeter' ? (
+                    <Polygon coordinates={drawn.points} strokeColor={colors.accent} fillColor={colors.accent + '44'} strokeWidth={2} />
+                  ) : (
+                    <Polyline coordinates={drawn.points} strokeColor={colors.accent} strokeWidth={4} />
+                  )}
+                </MapView>
+              </View>
+              <View style={{ flex: 1 }}>
+                <TextInput
+                  value={title}
+                  onChangeText={(v) => { typed.current.title = true; setTitle(v); }}
+                  placeholder="Name this spot"
+                  placeholderTextColor={colors.muted}
+                  accessibilityLabel="Name of the spot"
+                  maxLength={80}
+                  style={styles.title}
+                />
+                <TextInput
+                  value={city}
+                  onChangeText={(v) => { typed.current.city = true; setCity(v); }}
+                  placeholder="City"
+                  placeholderTextColor={colors.muted}
+                  accessibilityLabel="City"
+                  maxLength={60}
+                  style={styles.city}
+                />
+                <Pressable accessibilityRole="button" onPress={() => setEditing(true)} style={styles.change}>
+                  <Text style={styles.changeText}>Change place or area</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : locating ? (
+            <View style={styles.finding}>
+              <ActivityIndicator color={colors.primary} />
+              <Text style={text.muted}>Finding where you are…</Text>
+            </View>
+          ) : (
+            <View style={styles.finding}>
+              <Text style={[text.body, { flex: 1 }]}>Kona couldn’t find where you are.</Text>
+              <Button title="Mark on map" variant="secondary" onPress={() => setEditing(true)} />
+            </View>
+          )}
+
+          {placed && (fromGallery || (accuracy ?? 0) > WEAK_GPS_M) && (
+            <Text style={styles.warn}>
+              {fromGallery ? 'Photo from your gallery? Check that the place above is where you took it.' : 'The GPS signal is weak here. Check that the place above is right.'}
+            </Text>
+          )}
+
+          <View style={{ gap: spacing.md }}>
+            <Text style={text.h3}>What is it mostly?</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              {(Object.keys(WASTE_LABEL) as WasteType[]).map((k) => {
+                const on = waste === k;
+                return (
+                  <Pressable
+                    key={k}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => setWaste(on ? null : k)}
+                    style={[styles.kind, on && styles.kindOn]}
+                  >
+                    <Text style={[styles.kindText, on && { color: '#fff' }]}>{WASTE_LABEL[k]}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <Field label="Anything to add? (optional)" value={note} onChangeText={setNote} placeholder="Bottles along the steps" maxLength={1000} />
+        </View>
+      </ScrollView>
+      <SafeAreaView edges={['bottom']} style={styles.foot}>
+        {status ? <Text style={[text.muted, { textAlign: 'center' }]}>{status}</Text> : null}
+        <Button title="Put it on the map" onPress={submit} loading={busy} disabled={!placed || !named} style={{ minHeight: 56 }} />
+        {placed && !named && !locating ? <Text style={[text.muted, { textAlign: 'center' }]}>Add a name and city to continue.</Text> : null}
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  kindRow: { flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  kind: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
-  kindActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  kindLabel: { fontWeight: '700', fontSize: 16, color: colors.text },
-  kindSub: { fontSize: 12, color: colors.muted },
-  search: { position: 'absolute', top: spacing.sm, left: spacing.sm, right: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: spacing.md, height: 44, elevation: 4, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
-  searchInput: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 0 },
-  editRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  editCount: { flex: 1, fontSize: 13, color: colors.muted },
-  editBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  editText: { fontSize: 14, fontWeight: '600', color: colors.primary },
-  pin: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primary, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  mapWrap: { height: 380, marginHorizontal: spacing.lg, borderRadius: radius.lg, overflow: 'hidden' },
-  mapHint: { position: 'absolute', bottom: spacing.sm, alignSelf: 'center', backgroundColor: '#000000aa', borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 6 },
-  mapHintText: { color: '#fff', fontWeight: '600', fontSize: 13 },
-  vertex: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.accent, borderWidth: 2, borderColor: '#fff' },
-  mapTools: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  thumb: { width: 96, height: 96, borderRadius: radius.md },
-  addThumb: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: colors.primarySoft },
-  addText: { fontSize: 12, color: colors.primary, fontWeight: '600' },
-  small: { fontSize: 12, color: colors.muted },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingHorizontal: spacing.lg, minHeight: 52 },
+  start: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xxl },
+  hero: { width: '100%', height: 320, backgroundColor: colors.border },
+  heroTop: { position: 'absolute', top: 0, left: 0, padding: spacing.lg },
+  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', elevation: 3 },
+  more: { position: 'absolute', right: spacing.lg, bottom: 40, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.card, elevation: 3 },
+  moreText: { fontSize: 14, fontWeight: '700', color: colors.text },
+  form: { marginTop: -24, backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: spacing.lg, paddingTop: 22, gap: spacing.xl },
+  thumb: { width: 72, height: 72, borderRadius: radius.md },
+  remove: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: '#0F172Acc', alignItems: 'center', justifyContent: 'center' },
+  place: { flexDirection: 'row', gap: spacing.md },
+  map: { width: 92, height: 104, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.border },
+  title: { fontSize: 20, fontWeight: '800', color: colors.text, paddingVertical: 2, paddingHorizontal: 0 },
+  city: { fontSize: 15, color: colors.muted, paddingVertical: 2, paddingHorizontal: 0 },
+  change: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  changeText: { fontSize: 15, fontWeight: '700', color: colors.primary },
+  finding: { minHeight: 104, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  warn: { backgroundColor: '#FEF3C7', color: '#4A3A12', fontSize: 14, lineHeight: 20, borderRadius: radius.md, padding: spacing.md, overflow: 'hidden' },
+  kind: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: 22, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: colors.card },
+  kindOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  kindText: { fontSize: 15, fontWeight: '700', color: colors.text },
+  foot: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card },
 });

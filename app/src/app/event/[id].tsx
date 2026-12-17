@@ -15,7 +15,7 @@ import { forgetReminders, remindMe } from '@/lib/reminders';
 import { reportContent } from '@/lib/report';
 import { errorMessage, supabase } from '@/lib/supabase';
 import { MAP_PROVIDER } from '@/lib/maps';
-import { colors, formatHours, formatWhen, PLAY_STORE_URL, radius, spacing } from '@/lib/theme';
+import { colors, formatHours, formatWhen, GET_KONA_URL, radius, spacing } from '@/lib/theme';
 import { spotCoordinates, type KonaEvent, type Participation, type Spot } from '@/lib/types';
 
 type RosterRow = {
@@ -196,7 +196,7 @@ export default function EventDetail() {
         `Join me for a cleanup with Kona 🌊\n\n${event.title}\n📍 ${spot.title}, ${spot.city}\n🗓 ${formatWhen(event.starts_at, event.ends_at)}` +
         (event.meeting_point ? `\n🚩 Meet: ${event.meeting_point}` : '') +
         (event.group_name ? `\n🤝 With ${event.group_name}` : '') +
-        `\n\nMap: https://maps.google.com/?q=${event.lat},${event.lng}\nGet the Kona app: ${PLAY_STORE_URL}\n\n#LeaveCleaner #HarKonaSaaf`,
+        `\n\nMap: https://maps.google.com/?q=${event.lat},${event.lng}\nGet the Kona app: ${GET_KONA_URL}\n\n#LeaveCleaner #HarKonaSaaf`,
     });
 
   return (

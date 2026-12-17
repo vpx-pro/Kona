@@ -1,4 +1,5 @@
-import type { Session } from '@supabase/supabase-js';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -13,6 +14,8 @@ type AuthState = {
   /** Superadmin: sees every spot and cleanup across cities. */
   isAdmin: boolean;
   loading: boolean;
+  /** Signed in, but the profile couldn't be loaded and none is remembered on this phone. */
+  profileFailed: boolean;
   refreshProfile: () => Promise<void>;
 };
 
@@ -21,6 +24,7 @@ const AuthContext = createContext<AuthState>({
   profile: null,
   isAdmin: false,
   loading: true,
+  profileFailed: false,
   refreshProfile: async () => {},
 });
 
@@ -64,25 +68,66 @@ async function handleAuthLink(url: string | null) {
   if (typeof code === 'string') await supabase.auth.exchangeCodeForSession(code);
 }
 
+// Where supabase-js keeps the session, and our copy of the profile. Read directly at start
+// so a signed-in person gets in without waiting for (or having) a connection.
+const SESSION_KEY = `sb-${new URL(process.env.EXPO_PUBLIC_SUPABASE_URL!).hostname.split('.')[0]}-auth-token`;
+const PROFILE_KEY = 'kona.profile.v1';
+
+async function remembered<T>(key: string): Promise<T | null> {
+  try {
+    const raw = await AsyncStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileFailed, setProfileFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const loadProfile = useCallback(async (uid: string | undefined) => {
-    if (!uid) return setProfile(null);
+    if (!uid) {
+      setProfile(null);
+      AsyncStorage.removeItem(PROFILE_KEY).catch(() => {});
+      return;
+    }
     // Own profile comes via RPC because the phone column isn't readable directly.
-    const { data } = await supabase.rpc('get_my_profile');
-    setProfile((data as Profile | null)?.id ? (data as Profile) : null);
+    const { data, error } = await supabase.rpc('get_my_profile');
+    setProfileFailed(!!error);
+    if (error) return; // no connection: keep what we have rather than sending them to onboarding
+    const next = (data as Profile | null)?.id ? (data as Profile) : null;
+    setProfile(next);
+    if (next) AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(next)).catch(() => {});
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      await loadProfile(data.session?.user.id);
+    (async () => {
+      const [savedSession, savedProfile] = await Promise.all([remembered<Session>(SESSION_KEY), remembered<Profile>(PROFILE_KEY)]);
+      if (savedSession?.user && savedProfile?.id === savedSession.user.id) {
+        setSession(savedSession);
+        setProfile(savedProfile);
+        setLoading(false);
+      }
+      const { data, error } = await supabase.auth.getSession();
+      if (data.session) {
+        setSession(data.session);
+        await loadProfile(data.session.user.id);
+      } else if (error && isAuthRetryableFetchError(error) && savedSession?.user) {
+        // Couldn't reach the server to renew the sign-in. Still signed in; it renews by itself later.
+        setSession(savedSession);
+        setProfileFailed(savedProfile?.id !== savedSession.user.id);
+      } else {
+        setSession(null);
+        await loadProfile(undefined);
+      }
       setLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    })();
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      // Handled above, where "signed out" and "no connection" can be told apart.
+      if (event === 'INITIAL_SESSION') return;
       setSession(s);
       loadProfile(s?.user.id);
     });
@@ -99,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshProfile = useCallback(() => loadProfile(session?.user.id), [loadProfile, session?.user.id]);
 
   return (
-    <AuthContext.Provider value={{ session, profile, isAdmin: !!profile?.roles?.includes('admin'), loading, refreshProfile }}>
+    <AuthContext.Provider value={{ session, profile, isAdmin: !!profile?.roles?.includes('admin'), loading, profileFailed, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

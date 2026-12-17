@@ -3,6 +3,8 @@ export type SpotKind = 'perimeter' | 'path';
 export type SpotStatus = 'reported' | 'scheduled' | 'cleaned';
 export type EventStatus = 'scheduled' | 'live' | 'completed' | 'cancelled';
 
+export type WasteType = 'plastic' | 'mixed' | 'building' | 'other';
+
 export type LatLng = { latitude: number; longitude: number };
 
 export type Profile = {
@@ -75,6 +77,17 @@ export type Spot = {
   created_at: string;
   cover_photo_path: string | null;
   photo_count: number;
+  waste_type?: WasteType | null;
+};
+
+/** What impact_nearby returns: totals around a point. */
+export type Impact = {
+  spotted: number;
+  planned: number;
+  cleaned: number;
+  cleanups: number;
+  waste_kg: number;
+  verified_minutes: number;
 };
 
 export type KonaEvent = {

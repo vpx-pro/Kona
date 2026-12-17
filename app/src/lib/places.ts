@@ -85,12 +85,20 @@ export async function resolvePlace(input: string): Promise<Place | null> {
   return geocode(raw);
 }
 
-/** Best-effort city name for a point, for prefilling the City field. */
-export async function cityAt(p: LatLng): Promise<string | null> {
+/** Plus codes ("4CGH+2M") and bare house numbers aren't names anyone would recognise. */
+const isName = (s: string | null | undefined): s is string => !!s && s.length >= 3 && !/^[\d\s/,.-]+$/.test(s) && !/^[A-Z0-9]{4,}\+/.test(s);
+
+export type Named = { city: string | null; locality: string | null; landmark: string | null };
+
+/** Best-effort names for a point. Everything is null when the phone is offline or the place is unknown. */
+export async function describe(p: LatLng): Promise<Named> {
   try {
-    const [place] = await Location.reverseGeocodeAsync(p);
-    return place?.city ?? place?.subregion ?? place?.region ?? null;
+    const [a] = await Location.reverseGeocodeAsync(p);
+    const city = [a?.city, a?.subregion, a?.region].find(isName) ?? null;
+    const locality = isName(a?.district) && a.district !== city ? a.district : null;
+    const landmark = [a?.name, a?.street].find((n) => isName(n) && n !== city) ?? locality;
+    return { city, locality, landmark };
   } catch {
-    return null;
+    return { city: null, locality: null, landmark: null };
   }
 }

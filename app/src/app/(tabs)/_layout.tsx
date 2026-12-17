@@ -16,16 +16,17 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Explore',
+          title: 'Home',
           headerShown: false,
-          tabBarIcon: ({ color, size }) => <Ionicons name="map" color={color as string} size={size} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="home" color={color as string} size={size} />,
         }}
       />
       <Tabs.Screen
-        name="cleanups"
+        name="map"
         options={{
-          title: 'Cleanups',
-          tabBarIcon: ({ color, size }) => <Ionicons name="people" color={color as string} size={size} />,
+          title: 'Map',
+          headerShown: false,
+          tabBarIcon: ({ color, size }) => <Ionicons name="map" color={color as string} size={size} />,
         }}
       />
       <Tabs.Screen
@@ -37,8 +38,15 @@ export default function TabsLayout() {
         listeners={{
           tabPress: (e) => {
             e.preventDefault();
-            router.push('/spot/new');
+            router.push({ pathname: '/spot/new', params: { camera: '1' } });
           },
+        }}
+      />
+      <Tabs.Screen
+        name="cleanups"
+        options={{
+          title: 'Cleanups',
+          tabBarIcon: ({ color, size }) => <Ionicons name="people" color={color as string} size={size} />,
         }}
       />
       <Tabs.Screen
