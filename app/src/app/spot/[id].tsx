@@ -12,7 +12,7 @@ import { Badge, Button, Row, text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { getRoughPosition } from '@/lib/location';
 import { addSpotPhoto, deletePhotoFolder, pickPhoto, usePhotoUrl } from '@/lib/photos';
-import { reportContent } from '@/lib/report';
+import { reportOrBlock } from '@/lib/report';
 import { spotMessage } from '@/lib/share';
 import { errorMessage, supabase } from '@/lib/supabase';
 import { MAP_PROVIDER } from '@/lib/maps';
@@ -107,7 +107,11 @@ export default function SpotDetail() {
                   </Pressable>
                 )
               ) : (
-                <Pressable onPress={() => reportContent('spot', spot.id)} hitSlop={10} accessibilityLabel="Report spot">
+                <Pressable
+                  onPress={() => reportOrBlock({ targetType: 'spot', targetId: spot.id, authorId: spot.created_by, authorName: spot.created_by_name, onBlocked: () => router.back() })}
+                  hitSlop={10}
+                  accessibilityLabel="Report spot or block user"
+                >
                   <Ionicons name="flag-outline" size={22} color={colors.muted} />
                 </Pressable>
               )}

@@ -24,6 +24,10 @@ Account DarpnPro is verified (2026-12-01) and predates Nov 2023, so the 12-teste
 
 ### Before uploading
 - [x] **Reviewer sign-in.** "Sign in with password" is on the sign-in screen and the review account exists in Supabase (built and signed in 16 Dec 2026).
+- [x] **Block user.** Flag button on a spot or cleanup offers Report or Block; Me tab has "Blocked users" (code 19 Dec 2026).
+- [x] `supabase/migrations/20261219120000_block_users.sql` applied to block-hero 19 Dec 2026; checked in SQL with two accounts (8 spots → 5 while blocked → 8 after unblock)
+- [ ] Tap through Report / Block / Unblock on a phone in the next build (not yet seen running in the app)
+- [x] **Account deletion web page:** `docs/delete-account.html` → https://vpx-pro.github.io/Kona/delete-account.html (live once pushed). Enter this URL in Play Console → Data safety → "Delete account URL".
 - [ ] Enter the review account's credentials in Play Console → App content → App access (never in this repo)
 - [ ] Phone screenshots: at least 2, ideally 4–8, 1080×1920 or 1080×2400 (capture from the emulator: Map, Spot, Cleanup, Group page, Me)
 - [ ] 512×512 icon: `sips -z 512 512 docs/brand/icon-1024.png --out icon-512.png`

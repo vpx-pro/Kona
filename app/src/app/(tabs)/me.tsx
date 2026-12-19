@@ -116,6 +116,7 @@ export default function Me() {
         {isAdmin && <Button title="Admin: all spots & cleanups" icon="globe-outline" onPress={() => router.push('/admin')} />}
         <Button title="Edit profile" icon="create-outline" variant="secondary" onPress={() => router.push('/profile/edit')} />
         <Button title="Volunteer groups" icon="people-outline" variant="secondary" onPress={() => router.push('/groups')} />
+        <Button title="Blocked users" icon="ban-outline" variant="secondary" onPress={() => router.push('/blocked')} />
         <Button title="Privacy policy" icon="shield-checkmark-outline" variant="secondary" onPress={() => Linking.openURL(PRIVACY_URL)} />
         <Button title="Sign out" icon="log-out-outline" variant="secondary" onPress={() => supabase.auth.signOut()} />
         <Button title="Delete account" variant="ghost" onPress={deleteAccount} />

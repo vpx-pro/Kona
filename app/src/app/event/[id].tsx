@@ -12,7 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { getFix } from '@/lib/location';
 import { pickPhoto, uploadPhoto, usePhotoUrl } from '@/lib/photos';
 import { forgetReminders, remindMe } from '@/lib/reminders';
-import { reportContent } from '@/lib/report';
+import { reportOrBlock } from '@/lib/report';
 import { errorMessage, supabase } from '@/lib/supabase';
 import { MAP_PROVIDER } from '@/lib/maps';
 import { colors, formatHours, formatWhen, GET_KONA_URL, radius, spacing } from '@/lib/theme';
@@ -214,7 +214,11 @@ export default function EventDetail() {
                 <Ionicons name="share-social-outline" size={22} color={colors.primary} />
               </Pressable>
               {!isOrganizer && (
-                <Pressable onPress={() => reportContent('event', event.id)} hitSlop={10} accessibilityLabel="Report cleanup">
+                <Pressable
+                  onPress={() => reportOrBlock({ targetType: 'event', targetId: event.id, authorId: event.organizer_id, authorName: event.organizer_name, onBlocked: () => router.back() })}
+                  hitSlop={10}
+                  accessibilityLabel="Report cleanup or block user"
+                >
                   <Ionicons name="flag-outline" size={22} color={colors.muted} />
                 </Pressable>
               )}
